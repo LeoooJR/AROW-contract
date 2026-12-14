@@ -1,0 +1,27 @@
+{
+  "name": "@arow/contract",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "files": ["dist", "schemas", "fixtures"],
+  "exports": {
+    "./domain/*": { "types": "./dist/domain/*.d.ts", "default": "./dist/domain/*.js" },
+    "./reference/*": { "types": "./dist/reference/*.d.ts", "default": "./dist/reference/*.js" },
+    "./coordinates": { "types": "./dist/geographic-coordinates.d.ts", "default": "./dist/geographic-coordinates.js" },
+    "./schemas/*": "./schemas/*",
+    "./fixtures/*": "./fixtures/*"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "prepack": "npm run build",
+    "test": "npm run build && node --test",
+    "reference:build": "node scripts/build-reference.ts"
+  },
+  "devDependencies": {
+    "@types/node": "24.13.5",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "typescript": "6.0.3"
+  }
+}

@@ -1,0 +1,56 @@
+import { readFileSync } from "node:fs";
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import Ajv from "ajv";
+import addFormats from "ajv-formats";
+import { Milestone } from "../dist/domain/milestone.js";
+import { MilestoneId } from "../dist/domain/milestone-id.js";
+import { RailwaySectionId } from "../dist/domain/railway-section-id.js";
+import { parseMilestoneLabel } from "../dist/domain/kilometric-position.js";
+
+function json(path) {
+  return JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
+}
+
+const railway = json("../schemas/railway-v1.schema.json");
+const exchange = json("../schemas/exchange-v1.schema.json");
+const fixtures = json("../fixtures/exchange-v1.json");
+const ajv = new Ajv({ strict: true, allErrors: true });
+addFormats(ajv);
+const validate = ajv.addSchema(railway).compile(exchange);
+
+test("every supported wire message type has a passing fixture", () => {
+  for (const { name, message } of fixtures.valid) {
+    assert.equal(validate(message), true, `${name}: ${ajv.errorsText(validate.errors)}`);
+  }
+  assert.deepEqual(
+    new Set(fixtures.valid.map(({ message }) => message.type)),
+    new Set(exchange.properties.type.enum),
+  );
+});
+
+test("incompatible shapes fail while additive fields remain readable", () => {
+  for (const { name, message } of fixtures.invalid) {
+    assert.equal(validate(message), false, name);
+  }
+  const sample = fixtures.valid.find(({ name }) => name === "simulation.location.set").message;
+  assert.equal(validate({ ...sample, extension: true, payload: { ...sample.payload, extension: "added" } }), true);
+});
+
+test("neutral railway fixture has the same identity and coordinates in the domain", () => {
+  const { section_id, milestone_id, milestone } = json("../fixtures/railway-v1.json");
+  assert.equal(ajv.getSchema(railway.$id)(milestone), true);
+  const section = new RailwaySectionId(milestone.line_code, milestone.section_rank);
+  const id = new MilestoneId(section, milestone.position_m);
+  assert.equal(section.value, section_id);
+  assert.equal(id.value, milestone_id);
+  const { lat, lon } = milestone.coordinates;
+  const point = new Milestone({ id, label: milestone.label, coordinates: { latitude: lat, longitude: lon } });
+  assert.deepEqual(point.toGeoJSON().geometry.coordinates, [lon, lat]);
+  assert.equal(parseMilestoneLabel("001+100").positionMeters, parseMilestoneLabel("1+100").positionMeters);
+  assert.equal(parseMilestoneLabel("9007199254740+992"), undefined);
+  assert.throws(() => new MilestoneId(section, Number.MAX_SAFE_INTEGER + 1));
+  assert.throws(() => new RailwaySectionId("001000", Number.MAX_SAFE_INTEGER + 1));
+  assert.throws(() => new Milestone({ id, label: "000+053", coordinates: point.coordinates }), /must agree/);
+});

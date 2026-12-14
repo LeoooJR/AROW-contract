@@ -1,0 +1,889 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/LeoooJR/AROW-contract/schemas/exchange-v1.schema.json",
+  "title": "AROW desktop-mobile exchange v1.0",
+  "type": "object",
+  "properties": {
+    "protocol_version": {"const": "1.0"},
+    "message_id": {"$ref": "#/definitions/identifier"},
+    "correlation_id": {
+      "anyOf": [
+        {"$ref": "#/definitions/identifier"},
+        {"type": "null"}
+      ]
+    },
+    "type": {
+      "enum": [
+        "peer.hello",
+        "peer.hello.result",
+        "peer.capabilities.request",
+        "peer.capabilities",
+        "simulation.configure",
+        "simulation.start",
+        "simulation.location.set",
+        "simulation.pause",
+        "simulation.resume",
+        "simulation.stop",
+        "simulation.delete",
+        "simulation.state.request",
+        "simulation.state.snapshot",
+        "peer.state.request",
+        "peer.state.snapshot",
+        "command.result",
+        "heartbeat",
+        "heartbeat.result",
+        "telemetry.location",
+        "telemetry.status"
+      ]
+    },
+    "sent_at": {"$ref": "#/definitions/timestamp"},
+    "device_id": {"$ref": "#/definitions/identifier"},
+    "simulation_id": {
+      "anyOf": [
+        {"$ref": "#/definitions/identifier"},
+        {"type": "null"}
+      ]
+    },
+    "sequence": {
+      "anyOf": [
+        {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        {"type": "null"}
+      ]
+    },
+    "payload": {"type": "object"}
+  },
+  "required": [
+    "protocol_version",
+    "message_id",
+    "correlation_id",
+    "type",
+    "sent_at",
+    "device_id",
+    "simulation_id",
+    "sequence",
+    "payload"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "type": "object",
+        "properties": {
+          "type": {"const": "peer.hello"}
+        },
+        "required": ["type"]
+      },
+      "then": {
+        "type": "object",
+        "properties": {
+          "simulation_id": {"type": "null"},
+          "sequence": {"type": "null"},
+          "correlation_id": {"type": "null"},
+          "payload": {
+            "type": "object",
+            "properties": {
+              "supported_protocol_versions": {"$ref": "#/definitions/versions"},
+              "desktop_instance_id": {"$ref": "#/definitions/identifier"}
+            },
+            "required": ["supported_protocol_versions", "desktop_instance_id"]
+          }
+        },
+        "required": ["simulation_id", "sequence", "correlation_id", "payload"]
+      }
+    },
+    {
+      "if": {
+        "type": "object",
+        "properties": {
+          "type": {"const": "peer.hello.result"}
+        },
+        "required": ["type"]
+      },
+      "then": {
+        "type": "object",
+        "properties": {
+          "simulation_id": {"type": "null"},
+          "sequence": {"type": "null"},
+          "correlation_id": {"$ref": "#/definitions/identifier"},
+          "payload": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "supported_protocol_versions": {"$ref": "#/definitions/versions"},
+                  "app_version": {"type": "string", "minLength": 1},
+                  "mobile_instance_id": {"$ref": "#/definitions/identifier"},
+                  "selected_protocol_version": {"const": "1.0"},
+                  "error": {"type": "null"}
+                },
+                "required": [
+                  "supported_protocol_versions",
+                  "app_version",
+                  "mobile_instance_id",
+                  "selected_protocol_version",
+                  "error"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "supported_protocol_versions": {"$ref": "#/definitions/versions"},
+                  "app_version": {"type": "string", "minLength": 1},
+                  "mobile_instance_id": {"$ref": "#/definitions/identifier"},
+                  "selected_protocol_version": {"type": "null"},
+                  "error": {
+                    "allOf": [
+                      {"$ref": "#/definitions/error"},
+                      {
+                        "type": "object",
+                        "properties": {
+                          "code": {"const": "INCOMPATIBLE_VERSION"}
+                        },
+                        "required": ["code"]
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "supported_protocol_versions",
+                  "app_version",
+                  "mobile_instance_id",
+                  "selected_protocol_version",
+                  "error"
+                ]
+              }
+            ]
+          }
+        },
+        "required": ["simulation_id", "sequence", "correlation_id", "payload"]
+      }
+    },
+    {
+      "if": {
+        "type": "object",
+        "properties": {
+          "type": {"const": "peer.capabilities.request"}
+        },
+        "required": ["type"]
+      },
+      "then": {
+        "type": "object",
+        "properties": {
+          "simulation_id": {"type": "null"},
+          "sequence": {"type": "null"},
+          "correlation_id": {"type": "null"},
+          "payload": {
+            "type": "object",
+            "properties": {}
+          }
+        },
+        "required": ["simulation_id", "sequence", "correlation_id", "payload"]
+      }
+    },
+    {
+      "if": {
+        "type": "object",
+        "properties": {
+          "type": {"const": "peer.capabilities"}
+        },
+        "required": ["type"]
+      },
+      "then": {
+        "type": "object",
+        "properties": {
+          "simulation_id": {"type": "null"},
+          "sequence": {"type": "null"},
+          "correlation_id": {
+            "anyOf": [
+              {"$ref": "#/definitions/identifier"},
+              {"type": "null"}
+            ]
+          },
+          "payload": {"$ref": "#/definitions/capabilities"}
+        },
+        "required": ["simulation_id", "sequence", "correlation_id", "payload"]
+      }
+    },
+    {
+      "if": {
+        "type": "object",
+        "properties": {
+          "type": {"const": "simulation.configure"}
+        },
+        "required": ["type"]
+      },
+      "then": {
+        "type": "object",
+        "properties": {
+          "simulation_id": {"$ref": "#/definitions/identifier"},
+          "sequence": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+          "correlation_id": {"type": "null"},
+          "payload": {
+            "type": "object",
+            "properties": {
+              "target_location": {
+                "$ref": "https://github.com/LeoooJR/AROW-contract/schemas/railway-v1.schema.json#/definitions/location"
+              },
+              "railway_position": {
+                "anyOf": [
+                  {
+                    "$ref": "https://github.com/LeoooJR/AROW-contract/schemas/railway-v1.schema.json#/definitions/position"
+                  },
+                  {"type": "null"}
+                ]
+              }
+            },
+            "required": ["target_location", "railway_position"]
+          }
+        },
+        "required": ["simulation_id", "sequence", "correlation_id", "payload"]
+      }
+    },
+    {
+      "if": {
+        "type": "object",
+        "properties": {
+          "type": {"const": "simulation.start"}
+        },
+        "required": ["type"]
+      },
+      "then": {
+        "type": "object",
+        "properties": {
+          "simulation_id": {"$ref": "#/definitions/identifier"},
+          "sequence": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+          "correlation_id": {"type": "null"},
+          "payload": {
+            "type": "object",
+            "properties": {}
+          }
+        },
+        "required": ["simulation_id", "sequence", "correlation_id", "payload"]
+      }
+    },
+    {
+      "if": {
+        "type": "object",
+        "properties": {
+          "type": {"const": "simulation.location.set"}
+        },
+        "required": ["type"]
+      },
+      "then": {
+        "type": "object",
+        "properties": {
+          "simulation_id": {"$ref": "#/definitions/identifier"},
+          "sequence": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+          "correlation_id": {"type": "null"},
+          "payload": {
+            "type": "object",
+            "properties": {
+              "location": {
+                "$ref": "https://github.com/LeoooJR/AROW-contract/schemas/railway-v1.schema.json#/definitions/location"
+              },
+              "railway_position": {
+                "anyOf": [
+                  {
+                    "$ref": "https://github.com/LeoooJR/AROW-contract/schemas/railway-v1.schema.json#/definitions/position"
+                  },
+                  {"type": "null"}
+                ]
+              }
+            },
+            "required": ["location", "railway_position"]
+          }
+        },
+        "required": ["simulation_id", "sequence", "correlation_id", "payload"]
+      }
+    },
+    {
+      "if": {
+        "type": "object",
+        "properties": {
+          "type": {"const": "simulation.pause"}
+        },
+        "required": ["type"]
+      },
+      "then": {
+        "type": "object",
+        "properties": {
+          "simulation_id": {"$ref": "#/definitions/identifier"},
+          "sequence": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+          "correlation_id": {"type": "null"},
+          "payload": {
+            "type": "object",
+            "properties": {}
+          }
+        },
+        "required": ["simulation_id", "sequence", "correlation_id", "payload"]
+      }
+    },
+    {
+      "if": {
+        "type": "object",
+        "properties": {
+          "type": {"const": "simulation.resume"}
+        },
+        "required": ["type"]
+      },
+      "then": {
+        "type": "object",
+        "properties": {
+          "simulation_id": {"$ref": "#/definitions/identifier"},
+          "sequence": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+          "correlation_id": {"type": "null"},
+          "payload": {
+            "type": "object",
+            "properties": {}
+          }
+        },
+        "required": ["simulation_id", "sequence", "correlation_id", "payload"]
+      }
+    },
+    {
+      "if": {
+        "type": "object",
+        "properties": {
+          "type": {"const": "simulation.stop"}
+        },
+        "required": ["type"]
+      },
+      "then": {
+        "type": "object",
+        "properties": {
+          "simulation_id": {"$ref": "#/definitions/identifier"},
+          "sequence": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+          "correlation_id": {"type": "null"},
+          "payload": {
+            "type": "object",
+            "properties": {
+              "clear_mock_location": {"type": "boolean"}
+            },
+            "required": ["clear_mock_location"]
+          }
+        },
+        "required": ["simulation_id", "sequence", "correlation_id", "payload"]
+      }
+    },
+    {
+      "if": {
+        "type": "object",
+        "properties": {
+          "type": {"const": "simulation.delete"}
+        },
+        "required": ["type"]
+      },
+      "then": {
+        "type": "object",
+        "properties": {
+          "simulation_id": {"$ref": "#/definitions/identifier"},
+          "sequence": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+          "correlation_id": {"type": "null"},
+          "payload": {
+            "type": "object",
+            "properties": {}
+          }
+        },
+        "required": ["simulation_id", "sequence", "correlation_id", "payload"]
+      }
+    },
+    {
+      "if": {
+        "type": "object",
+        "properties": {
+          "type": {"const": "simulation.state.request"}
+        },
+        "required": ["type"]
+      },
+      "then": {
+        "type": "object",
+        "properties": {
+          "simulation_id": {"$ref": "#/definitions/identifier"},
+          "sequence": {"type": "null"},
+          "correlation_id": {"type": "null"},
+          "payload": {
+            "type": "object",
+            "properties": {}
+          }
+        },
+        "required": ["simulation_id", "sequence", "correlation_id", "payload"]
+      }
+    },
+    {
+      "if": {
+        "type": "object",
+        "properties": {
+          "type": {"const": "simulation.state.snapshot"}
+        },
+        "required": ["type"]
+      },
+      "then": {
+        "type": "object",
+        "properties": {
+          "simulation_id": {"$ref": "#/definitions/identifier"},
+          "sequence": {"type": "null"},
+          "correlation_id": {
+            "anyOf": [
+              {"$ref": "#/definitions/identifier"},
+              {"type": "null"}
+            ]
+          },
+          "payload": {"$ref": "#/definitions/snapshot"}
+        },
+        "required": ["simulation_id", "sequence", "correlation_id", "payload"]
+      }
+    },
+    {
+      "if": {
+        "type": "object",
+        "properties": {
+          "type": {"const": "peer.state.request"}
+        },
+        "required": ["type"]
+      },
+      "then": {
+        "type": "object",
+        "properties": {
+          "simulation_id": {"type": "null"},
+          "sequence": {"type": "null"},
+          "correlation_id": {"type": "null"},
+          "payload": {
+            "type": "object",
+            "properties": {}
+          }
+        },
+        "required": ["simulation_id", "sequence", "correlation_id", "payload"]
+      }
+    },
+    {
+      "if": {
+        "type": "object",
+        "properties": {
+          "type": {"const": "peer.state.snapshot"}
+        },
+        "required": ["type"]
+      },
+      "then": {
+        "type": "object",
+        "properties": {
+          "simulation_id": {"type": "null"},
+          "sequence": {"type": "null"},
+          "correlation_id": {"$ref": "#/definitions/identifier"},
+          "payload": {
+            "type": "object",
+            "properties": {
+              "negotiated_protocol_version": {"const": "1.0"},
+              "capabilities": {"$ref": "#/definitions/capabilities"},
+              "simulation": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "simulation_id": {"$ref": "#/definitions/identifier"},
+                      "state": {"$ref": "#/definitions/snapshot"},
+                      "last_command": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "message_id": {"$ref": "#/definitions/identifier"},
+                              "sequence": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+                              "result": {"$ref": "#/definitions/terminalResult"}
+                            },
+                            "required": ["message_id", "sequence", "result"]
+                          },
+                          {"type": "null"}
+                        ]
+                      }
+                    },
+                    "required": ["simulation_id", "state", "last_command"]
+                  },
+                  {"type": "null"}
+                ]
+              }
+            },
+            "required": ["negotiated_protocol_version", "capabilities", "simulation"]
+          }
+        },
+        "required": ["simulation_id", "sequence", "correlation_id", "payload"]
+      }
+    },
+    {
+      "if": {
+        "type": "object",
+        "properties": {
+          "type": {"const": "command.result"}
+        },
+        "required": ["type"]
+      },
+      "then": {
+        "type": "object",
+        "properties": {
+          "simulation_id": {"$ref": "#/definitions/identifier"},
+          "sequence": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+          "correlation_id": {"$ref": "#/definitions/identifier"},
+          "payload": {"$ref": "#/definitions/commandResult"}
+        },
+        "required": ["simulation_id", "sequence", "correlation_id", "payload"]
+      }
+    },
+    {
+      "if": {
+        "type": "object",
+        "properties": {
+          "type": {"const": "heartbeat"}
+        },
+        "required": ["type"]
+      },
+      "then": {
+        "type": "object",
+        "properties": {
+          "simulation_id": {"type": "null"},
+          "sequence": {"type": "null"},
+          "correlation_id": {"type": "null"},
+          "payload": {
+            "type": "object",
+            "properties": {}
+          }
+        },
+        "required": ["simulation_id", "sequence", "correlation_id", "payload"]
+      }
+    },
+    {
+      "if": {
+        "type": "object",
+        "properties": {
+          "type": {"const": "heartbeat.result"}
+        },
+        "required": ["type"]
+      },
+      "then": {
+        "type": "object",
+        "properties": {
+          "simulation_id": {"type": "null"},
+          "sequence": {"type": "null"},
+          "correlation_id": {"$ref": "#/definitions/identifier"},
+          "payload": {
+            "type": "object",
+            "properties": {}
+          }
+        },
+        "required": ["simulation_id", "sequence", "correlation_id", "payload"]
+      }
+    },
+    {
+      "if": {
+        "type": "object",
+        "properties": {
+          "type": {"const": "telemetry.location"}
+        },
+        "required": ["type"]
+      },
+      "then": {
+        "type": "object",
+        "properties": {
+          "sequence": {"type": "null"},
+          "correlation_id": {"type": "null"},
+          "payload": {
+            "type": "object",
+            "properties": {
+              "observed_at": {"$ref": "#/definitions/timestamp"},
+              "kind": {
+                "enum": ["provider_observed", "effective", "applied_mock"]
+              },
+              "location": {
+                "$ref": "https://github.com/LeoooJR/AROW-contract/schemas/railway-v1.schema.json#/definitions/location"
+              }
+            },
+            "required": ["observed_at", "kind", "location"]
+          }
+        },
+        "required": ["sequence", "correlation_id", "payload"]
+      }
+    },
+    {
+      "if": {
+        "type": "object",
+        "properties": {
+          "type": {"const": "telemetry.status"}
+        },
+        "required": ["type"]
+      },
+      "then": {
+        "type": "object",
+        "properties": {
+          "sequence": {"type": "null"},
+          "correlation_id": {"type": "null"},
+          "payload": {
+            "type": "object",
+            "properties": {
+              "observed_at": {"$ref": "#/definitions/timestamp"},
+              "capabilities": {"$ref": "#/definitions/capabilities"},
+              "state": {
+                "anyOf": [
+                  {"$ref": "#/definitions/snapshot"},
+                  {"type": "null"}
+                ]
+              }
+            },
+            "required": ["observed_at", "capabilities", "state"]
+          }
+        },
+        "required": ["sequence", "correlation_id", "payload"]
+      }
+    },
+    {
+      "if": {
+        "type": "object",
+        "properties": {
+          "type": {"const": "telemetry.location"},
+          "payload": {
+            "type": "object",
+            "properties": {
+              "kind": {"const": "applied_mock"}
+            },
+            "required": ["kind"]
+          }
+        },
+        "required": ["type", "payload"]
+      },
+      "then": {
+        "type": "object",
+        "properties": {
+          "simulation_id": {"$ref": "#/definitions/identifier"}
+        },
+        "required": ["simulation_id"]
+      }
+    },
+    {
+      "if": {
+        "type": "object",
+        "properties": {
+          "type": {"const": "telemetry.status"},
+          "payload": {
+            "type": "object",
+            "properties": {
+              "state": {"type": "object"}
+            },
+            "required": ["state"]
+          }
+        },
+        "required": ["type", "payload"]
+      },
+      "then": {
+        "type": "object",
+        "properties": {
+          "simulation_id": {"$ref": "#/definitions/identifier"}
+        },
+        "required": ["simulation_id"]
+      }
+    }
+  ],
+  "definitions": {
+    "version": {"type": "string", "maxLength": 32, "pattern": "^[1-9][0-9]*[.](0|[1-9][0-9]*)(?![\\s\\S])"},
+    "versions": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16,
+      "uniqueItems": true,
+      "items": {"$ref": "#/definitions/version"}
+    },
+    "timestamp": {"type": "string", "format": "date-time", "pattern": "Z(?![\\s\\S])"},
+    "identifier": {"type": "string", "minLength": 1, "maxLength": 128},
+    "lifecycle": {
+      "enum": ["unconfigured", "configured", "starting", "running", "paused", "stopping", "stopped", "error"]
+    },
+    "error": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "enum": [
+            "INCOMPATIBLE_VERSION",
+            "INVALID_MESSAGE",
+            "WRONG_DEVICE",
+            "UNKNOWN_SIMULATION",
+            "STALE_SEQUENCE",
+            "SEQUENCE_CONFLICT",
+            "MESSAGE_ID_CONFLICT",
+            "CAPABILITY_UNAVAILABLE",
+            "MOCK_PROVIDER_NOT_SELECTED",
+            "LOCATION_PERMISSION_REQUIRED",
+            "LOCATION_SERVICES_DISABLED",
+            "SIMULATION_BUSY",
+            "INVALID_SIMULATION_STATE",
+            "READINESS_CHECK_FAILED",
+            "APPLY_FAILED",
+            "CLEANUP_FAILED",
+            "AUTHENTICATION_FAILED",
+            "NOT_AUTHORIZED",
+            "INTERNAL_ERROR"
+          ]
+        },
+        "message": {"type": "string", "minLength": 1, "maxLength": 512},
+        "retryable": {"type": "boolean"}
+      },
+      "required": ["code", "message", "retryable"]
+    },
+    "capabilities": {
+      "type": "object",
+      "properties": {
+        "app_version": {"type": "string", "minLength": 1},
+        "supported_protocol_versions": {"$ref": "#/definitions/versions"},
+        "android_api_level": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+        "mock_location_supported": {"type": "boolean"},
+        "mock_provider_selected": {"type": "boolean"},
+        "location_permissions_granted": {"type": "boolean"},
+        "background_execution_available": {"type": "boolean"},
+        "location_services_enabled": {"type": "boolean"},
+        "connection_state": {
+          "enum": ["negotiating", "ready", "reconciling"]
+        },
+        "execution_state": {"$ref": "#/definitions/lifecycle"},
+        "can_pause_resume": {"type": "boolean"},
+        "location_telemetry_enabled": {"type": "boolean"}
+      },
+      "required": [
+        "app_version",
+        "supported_protocol_versions",
+        "android_api_level",
+        "mock_location_supported",
+        "mock_provider_selected",
+        "location_permissions_granted",
+        "background_execution_available",
+        "location_services_enabled",
+        "connection_state",
+        "execution_state",
+        "can_pause_resume",
+        "location_telemetry_enabled"
+      ]
+    },
+    "terminalResult": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": ["applied", "superseded"]
+            },
+            "error": {"type": "null"}
+          },
+          "required": ["status", "error"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": ["rejected", "failed"]
+            },
+            "error": {"$ref": "#/definitions/error"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "commandResult": {
+      "anyOf": [
+        {"$ref": "#/definitions/terminalResult"},
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": ["received"]
+            },
+            "error": {"type": "null"}
+          },
+          "required": ["status", "error"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "duplicate"},
+            "error": {"type": "null"},
+            "original_result": {
+              "anyOf": [
+                {"$ref": "#/definitions/terminalResult"},
+                {"type": "null"}
+              ]
+            }
+          },
+          "required": ["status", "error", "original_result"]
+        }
+      ]
+    },
+    "snapshot": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "provider_ready": {"type": "boolean"},
+            "last_error": {
+              "anyOf": [
+                {"$ref": "#/definitions/error"},
+                {"type": "null"}
+              ]
+            },
+            "known": {"const": false},
+            "lifecycle": {"const": "unconfigured"},
+            "latest_sequence": {"type": "null"},
+            "target_location": {"type": "null"},
+            "applied_location": {"type": "null"},
+            "mock_location_active": {"const": false}
+          },
+          "required": [
+            "provider_ready",
+            "last_error",
+            "known",
+            "lifecycle",
+            "latest_sequence",
+            "target_location",
+            "applied_location",
+            "mock_location_active"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "provider_ready": {"type": "boolean"},
+            "last_error": {
+              "anyOf": [
+                {"$ref": "#/definitions/error"},
+                {"type": "null"}
+              ]
+            },
+            "known": {"const": true},
+            "lifecycle": {
+              "enum": ["configured", "starting", "running", "paused", "stopping", "stopped", "error"]
+            },
+            "latest_sequence": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+            "target_location": {
+              "$ref": "https://github.com/LeoooJR/AROW-contract/schemas/railway-v1.schema.json#/definitions/location"
+            },
+            "applied_location": {
+              "anyOf": [
+                {
+                  "$ref": "https://github.com/LeoooJR/AROW-contract/schemas/railway-v1.schema.json#/definitions/location"
+                },
+                {"type": "null"}
+              ]
+            },
+            "mock_location_active": {
+              "anyOf": [
+                {"type": "boolean"},
+                {"type": "null"}
+              ]
+            }
+          },
+          "required": [
+            "provider_ready",
+            "last_error",
+            "known",
+            "lifecycle",
+            "latest_sequence",
+            "target_location",
+            "applied_location",
+            "mock_location_active"
+          ]
+        }
+      ]
+    }
+  }
+}

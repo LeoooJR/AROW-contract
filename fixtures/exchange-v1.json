@@ -1,0 +1,939 @@
+{
+  "valid": [
+    {
+      "name": "peer.hello",
+      "message": {
+        "protocol_version": "1.0",
+        "message_id": "fixture-peer.hello",
+        "correlation_id": null,
+        "type": "peer.hello",
+        "sent_at": "2026-07-30T12:00:00Z",
+        "device_id": "fixture-device",
+        "simulation_id": null,
+        "sequence": null,
+        "payload": {
+          "supported_protocol_versions": [
+            "1.0"
+          ],
+          "desktop_instance_id": "fixture-desktop"
+        }
+      }
+    },
+    {
+      "name": "peer.hello.result",
+      "message": {
+        "protocol_version": "1.0",
+        "message_id": "fixture-peer.hello.result",
+        "correlation_id": "fixture-peer.hello",
+        "type": "peer.hello.result",
+        "sent_at": "2026-07-30T12:00:00Z",
+        "device_id": "fixture-device",
+        "simulation_id": null,
+        "sequence": null,
+        "payload": {
+          "supported_protocol_versions": [
+            "1.0"
+          ],
+          "app_version": "0.1.0",
+          "mobile_instance_id": "fixture-mobile",
+          "selected_protocol_version": "1.0",
+          "error": null
+        }
+      }
+    },
+    {
+      "name": "hello-incompatible",
+      "message": {
+        "protocol_version": "1.0",
+        "message_id": "fixture-hello-incompatible",
+        "correlation_id": "fixture-peer.hello",
+        "type": "peer.hello.result",
+        "sent_at": "2026-07-30T12:00:00Z",
+        "device_id": "fixture-device",
+        "simulation_id": null,
+        "sequence": null,
+        "payload": {
+          "supported_protocol_versions": [
+            "1.0"
+          ],
+          "app_version": "0.1.0",
+          "mobile_instance_id": "fixture-mobile",
+          "selected_protocol_version": null,
+          "error": {
+            "code": "INCOMPATIBLE_VERSION",
+            "message": "No common protocol version.",
+            "retryable": false
+          }
+        }
+      }
+    },
+    {
+      "name": "peer.capabilities.request",
+      "message": {
+        "protocol_version": "1.0",
+        "message_id": "fixture-peer.capabilities.request",
+        "correlation_id": null,
+        "type": "peer.capabilities.request",
+        "sent_at": "2026-07-30T12:00:00Z",
+        "device_id": "fixture-device",
+        "simulation_id": null,
+        "sequence": null,
+        "payload": {}
+      }
+    },
+    {
+      "name": "peer.capabilities",
+      "message": {
+        "protocol_version": "1.0",
+        "message_id": "fixture-peer.capabilities",
+        "correlation_id": "fixture-peer.capabilities.request",
+        "type": "peer.capabilities",
+        "sent_at": "2026-07-30T12:00:00Z",
+        "device_id": "fixture-device",
+        "simulation_id": null,
+        "sequence": null,
+        "payload": {
+          "app_version": "0.1.0",
+          "supported_protocol_versions": [
+            "1.0"
+          ],
+          "android_api_level": 35,
+          "mock_location_supported": true,
+          "mock_provider_selected": true,
+          "location_permissions_granted": true,
+          "background_execution_available": true,
+          "location_services_enabled": true,
+          "connection_state": "ready",
+          "execution_state": "running",
+          "can_pause_resume": false,
+          "location_telemetry_enabled": true
+        }
+      }
+    },
+    {
+      "name": "simulation.configure",
+      "message": {
+        "protocol_version": "1.0",
+        "message_id": "fixture-simulation.configure",
+        "correlation_id": null,
+        "type": "simulation.configure",
+        "sent_at": "2026-07-30T12:00:00Z",
+        "device_id": "fixture-device",
+        "simulation_id": "fixture-simulation",
+        "sequence": 1,
+        "payload": {
+          "target_location": {
+            "lat": 48.87751883183763,
+            "lon": 2.35899291962574
+          },
+          "railway_position": null
+        }
+      }
+    },
+    {
+      "name": "simulation.start",
+      "message": {
+        "protocol_version": "1.0",
+        "message_id": "fixture-simulation.start",
+        "correlation_id": null,
+        "type": "simulation.start",
+        "sent_at": "2026-07-30T12:00:00Z",
+        "device_id": "fixture-device",
+        "simulation_id": "fixture-simulation",
+        "sequence": 2,
+        "payload": {}
+      }
+    },
+    {
+      "name": "simulation.location.set",
+      "message": {
+        "protocol_version": "1.0",
+        "message_id": "fixture-simulation.location.set",
+        "correlation_id": null,
+        "type": "simulation.location.set",
+        "sent_at": "2026-07-30T12:00:00Z",
+        "device_id": "fixture-device",
+        "simulation_id": "fixture-simulation",
+        "sequence": 3,
+        "payload": {
+          "location": {
+            "lat": 48.87751883183763,
+            "lon": 2.35899291962574,
+            "altitude_m": null,
+            "accuracy_m": 3,
+            "bearing_deg": null,
+            "speed_mps": null
+          },
+          "railway_position": {
+            "line_code": "001000",
+            "section_rank": 1,
+            "position_m": 52,
+            "label": "000+052"
+          }
+        }
+      }
+    },
+    {
+      "name": "command.result",
+      "message": {
+        "protocol_version": "1.0",
+        "message_id": "fixture-command.result",
+        "correlation_id": "fixture-simulation.location.set",
+        "type": "command.result",
+        "sent_at": "2026-07-30T12:00:00Z",
+        "device_id": "fixture-device",
+        "simulation_id": "fixture-simulation",
+        "sequence": 3,
+        "payload": {
+          "status": "applied",
+          "error": null
+        }
+      }
+    },
+    {
+      "name": "rejected",
+      "message": {
+        "protocol_version": "1.0",
+        "message_id": "fixture-rejected",
+        "correlation_id": "fixture-simulation.start",
+        "type": "command.result",
+        "sent_at": "2026-07-30T12:00:00Z",
+        "device_id": "fixture-device",
+        "simulation_id": "fixture-simulation",
+        "sequence": 2,
+        "payload": {
+          "status": "rejected",
+          "error": {
+            "code": "MOCK_PROVIDER_NOT_SELECTED",
+            "message": "Select AROW as the mock location provider.",
+            "retryable": false
+          }
+        }
+      }
+    },
+    {
+      "name": "duplicate",
+      "message": {
+        "protocol_version": "1.0",
+        "message_id": "fixture-duplicate",
+        "correlation_id": "fixture-simulation.location.set",
+        "type": "command.result",
+        "sent_at": "2026-07-30T12:00:00Z",
+        "device_id": "fixture-device",
+        "simulation_id": "fixture-simulation",
+        "sequence": 3,
+        "payload": {
+          "status": "duplicate",
+          "error": null,
+          "original_result": {
+            "status": "applied",
+            "error": null
+          }
+        }
+      }
+    },
+    {
+      "name": "simulation.pause",
+      "message": {
+        "protocol_version": "1.0",
+        "message_id": "fixture-simulation.pause",
+        "correlation_id": null,
+        "type": "simulation.pause",
+        "sent_at": "2026-07-30T12:00:00Z",
+        "device_id": "fixture-device",
+        "simulation_id": "fixture-simulation",
+        "sequence": 4,
+        "payload": {}
+      }
+    },
+    {
+      "name": "simulation.resume",
+      "message": {
+        "protocol_version": "1.0",
+        "message_id": "fixture-simulation.resume",
+        "correlation_id": null,
+        "type": "simulation.resume",
+        "sent_at": "2026-07-30T12:00:00Z",
+        "device_id": "fixture-device",
+        "simulation_id": "fixture-simulation",
+        "sequence": 5,
+        "payload": {}
+      }
+    },
+    {
+      "name": "simulation.stop",
+      "message": {
+        "protocol_version": "1.0",
+        "message_id": "fixture-simulation.stop",
+        "correlation_id": null,
+        "type": "simulation.stop",
+        "sent_at": "2026-07-30T12:00:00Z",
+        "device_id": "fixture-device",
+        "simulation_id": "fixture-simulation",
+        "sequence": 6,
+        "payload": {
+          "clear_mock_location": true
+        }
+      }
+    },
+    {
+      "name": "simulation.delete",
+      "message": {
+        "protocol_version": "1.0",
+        "message_id": "fixture-simulation.delete",
+        "correlation_id": null,
+        "type": "simulation.delete",
+        "sent_at": "2026-07-30T12:00:00Z",
+        "device_id": "fixture-device",
+        "simulation_id": "fixture-simulation",
+        "sequence": 7,
+        "payload": {}
+      }
+    },
+    {
+      "name": "simulation.state.request",
+      "message": {
+        "protocol_version": "1.0",
+        "message_id": "fixture-simulation.state.request",
+        "correlation_id": null,
+        "type": "simulation.state.request",
+        "sent_at": "2026-07-30T12:00:00Z",
+        "device_id": "fixture-device",
+        "simulation_id": "fixture-simulation",
+        "sequence": null,
+        "payload": {}
+      }
+    },
+    {
+      "name": "simulation.state.snapshot",
+      "message": {
+        "protocol_version": "1.0",
+        "message_id": "fixture-simulation.state.snapshot",
+        "correlation_id": "fixture-simulation.state.request",
+        "type": "simulation.state.snapshot",
+        "sent_at": "2026-07-30T12:00:00Z",
+        "device_id": "fixture-device",
+        "simulation_id": "fixture-simulation",
+        "sequence": null,
+        "payload": {
+          "known": true,
+          "lifecycle": "running",
+          "latest_sequence": 3,
+          "target_location": {
+            "lat": 48.87751883183763,
+            "lon": 2.35899291962574
+          },
+          "applied_location": {
+            "lat": 48.87751883183763,
+            "lon": 2.35899291962574
+          },
+          "provider_ready": true,
+          "last_error": null,
+          "mock_location_active": true
+        }
+      }
+    },
+    {
+      "name": "unknown-simulation",
+      "message": {
+        "protocol_version": "1.0",
+        "message_id": "fixture-unknown-simulation",
+        "correlation_id": "fixture-simulation.state.request",
+        "type": "simulation.state.snapshot",
+        "sent_at": "2026-07-30T12:00:00Z",
+        "device_id": "fixture-device",
+        "simulation_id": "fixture-simulation",
+        "sequence": null,
+        "payload": {
+          "known": false,
+          "lifecycle": "unconfigured",
+          "latest_sequence": null,
+          "target_location": null,
+          "applied_location": null,
+          "provider_ready": true,
+          "last_error": null,
+          "mock_location_active": false
+        }
+      }
+    },
+    {
+      "name": "peer.state.request",
+      "message": {
+        "protocol_version": "1.0",
+        "message_id": "fixture-peer.state.request",
+        "correlation_id": null,
+        "type": "peer.state.request",
+        "sent_at": "2026-07-30T12:00:00Z",
+        "device_id": "fixture-device",
+        "simulation_id": null,
+        "sequence": null,
+        "payload": {}
+      }
+    },
+    {
+      "name": "peer.state.snapshot",
+      "message": {
+        "protocol_version": "1.0",
+        "message_id": "fixture-peer.state.snapshot",
+        "correlation_id": "fixture-peer.state.request",
+        "type": "peer.state.snapshot",
+        "sent_at": "2026-07-30T12:00:00Z",
+        "device_id": "fixture-device",
+        "simulation_id": null,
+        "sequence": null,
+        "payload": {
+          "negotiated_protocol_version": "1.0",
+          "capabilities": {
+            "app_version": "0.1.0",
+            "supported_protocol_versions": [
+              "1.0"
+            ],
+            "android_api_level": 35,
+            "mock_location_supported": true,
+            "mock_provider_selected": true,
+            "location_permissions_granted": true,
+            "background_execution_available": true,
+            "location_services_enabled": true,
+            "connection_state": "ready",
+            "execution_state": "running",
+            "can_pause_resume": false,
+            "location_telemetry_enabled": true
+          },
+          "simulation": {
+            "simulation_id": "fixture-simulation",
+            "state": {
+              "known": true,
+              "lifecycle": "running",
+              "latest_sequence": 3,
+              "target_location": {
+                "lat": 48.87751883183763,
+                "lon": 2.35899291962574
+              },
+              "applied_location": {
+                "lat": 48.87751883183763,
+                "lon": 2.35899291962574
+              },
+              "provider_ready": true,
+              "last_error": null,
+              "mock_location_active": true
+            },
+            "last_command": {
+              "message_id": "fixture-simulation.location.set",
+              "sequence": 3,
+              "result": {
+                "status": "applied",
+                "error": null
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "heartbeat",
+      "message": {
+        "protocol_version": "1.0",
+        "message_id": "fixture-heartbeat",
+        "correlation_id": null,
+        "type": "heartbeat",
+        "sent_at": "2026-07-30T12:00:00Z",
+        "device_id": "fixture-device",
+        "simulation_id": null,
+        "sequence": null,
+        "payload": {}
+      }
+    },
+    {
+      "name": "heartbeat.result",
+      "message": {
+        "protocol_version": "1.0",
+        "message_id": "fixture-heartbeat.result",
+        "correlation_id": "fixture-heartbeat",
+        "type": "heartbeat.result",
+        "sent_at": "2026-07-30T12:00:00Z",
+        "device_id": "fixture-device",
+        "simulation_id": null,
+        "sequence": null,
+        "payload": {}
+      }
+    },
+    {
+      "name": "telemetry.location",
+      "message": {
+        "protocol_version": "1.0",
+        "message_id": "fixture-telemetry.location",
+        "correlation_id": null,
+        "type": "telemetry.location",
+        "sent_at": "2026-07-30T12:00:00Z",
+        "device_id": "fixture-device",
+        "simulation_id": "fixture-simulation",
+        "sequence": null,
+        "payload": {
+          "observed_at": "2026-07-30T12:00:00Z",
+          "kind": "applied_mock",
+          "location": {
+            "lat": 48.87751883183763,
+            "lon": 2.35899291962574
+          }
+        }
+      }
+    },
+    {
+      "name": "telemetry.status",
+      "message": {
+        "protocol_version": "1.0",
+        "message_id": "fixture-telemetry.status",
+        "correlation_id": null,
+        "type": "telemetry.status",
+        "sent_at": "2026-07-30T12:00:00Z",
+        "device_id": "fixture-device",
+        "simulation_id": "fixture-simulation",
+        "sequence": null,
+        "payload": {
+          "observed_at": "2026-07-30T12:00:00Z",
+          "capabilities": {
+            "app_version": "0.1.0",
+            "supported_protocol_versions": [
+              "1.0"
+            ],
+            "android_api_level": 35,
+            "mock_location_supported": true,
+            "mock_provider_selected": true,
+            "location_permissions_granted": true,
+            "background_execution_available": true,
+            "location_services_enabled": true,
+            "connection_state": "ready",
+            "execution_state": "running",
+            "can_pause_resume": false,
+            "location_telemetry_enabled": true
+          },
+          "state": {
+            "known": true,
+            "lifecycle": "running",
+            "latest_sequence": 3,
+            "target_location": {
+              "lat": 48.87751883183763,
+              "lon": 2.35899291962574
+            },
+            "applied_location": {
+              "lat": 48.87751883183763,
+              "lon": 2.35899291962574
+            },
+            "provider_ready": true,
+            "last_error": null,
+            "mock_location_active": true
+          }
+        }
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "out-of-range latitude",
+      "message": {
+        "protocol_version": "1.0",
+        "message_id": "fixture-simulation.location.set",
+        "correlation_id": null,
+        "type": "simulation.location.set",
+        "sent_at": "2026-07-30T12:00:00Z",
+        "device_id": "fixture-device",
+        "simulation_id": "fixture-simulation",
+        "sequence": 3,
+        "payload": {
+          "location": {
+            "lat": 91,
+            "lon": 2.35899291962574,
+            "altitude_m": null,
+            "accuracy_m": 3,
+            "bearing_deg": null,
+            "speed_mps": null
+          },
+          "railway_position": {
+            "line_code": "001000",
+            "section_rank": 1,
+            "position_m": 52,
+            "label": "000+052"
+          }
+        }
+      }
+    },
+    {
+      "name": "exclusive bearing bound",
+      "message": {
+        "protocol_version": "1.0",
+        "message_id": "fixture-simulation.location.set",
+        "correlation_id": null,
+        "type": "simulation.location.set",
+        "sent_at": "2026-07-30T12:00:00Z",
+        "device_id": "fixture-device",
+        "simulation_id": "fixture-simulation",
+        "sequence": 3,
+        "payload": {
+          "location": {
+            "lat": 48.87751883183763,
+            "lon": 2.35899291962574,
+            "altitude_m": null,
+            "accuracy_m": 3,
+            "bearing_deg": 360,
+            "speed_mps": null
+          },
+          "railway_position": {
+            "line_code": "001000",
+            "section_rank": 1,
+            "position_m": 52,
+            "label": "000+052"
+          }
+        }
+      }
+    },
+    {
+      "name": "line code as number",
+      "message": {
+        "protocol_version": "1.0",
+        "message_id": "fixture-simulation.location.set",
+        "correlation_id": null,
+        "type": "simulation.location.set",
+        "sent_at": "2026-07-30T12:00:00Z",
+        "device_id": "fixture-device",
+        "simulation_id": "fixture-simulation",
+        "sequence": 3,
+        "payload": {
+          "location": {
+            "lat": 48.87751883183763,
+            "lon": 2.35899291962574,
+            "altitude_m": null,
+            "accuracy_m": 3,
+            "bearing_deg": null,
+            "speed_mps": null
+          },
+          "railway_position": {
+            "line_code": 1000,
+            "section_rank": 1,
+            "position_m": 52,
+            "label": "000+052"
+          }
+        }
+      }
+    },
+    {
+      "name": "fractional metres",
+      "message": {
+        "protocol_version": "1.0",
+        "message_id": "fixture-simulation.location.set",
+        "correlation_id": null,
+        "type": "simulation.location.set",
+        "sent_at": "2026-07-30T12:00:00Z",
+        "device_id": "fixture-device",
+        "simulation_id": "fixture-simulation",
+        "sequence": 3,
+        "payload": {
+          "location": {
+            "lat": 48.87751883183763,
+            "lon": 2.35899291962574,
+            "altitude_m": null,
+            "accuracy_m": 3,
+            "bearing_deg": null,
+            "speed_mps": null
+          },
+          "railway_position": {
+            "line_code": "001000",
+            "section_rank": 1,
+            "position_m": 52.1,
+            "label": "000+052"
+          }
+        }
+      }
+    },
+    {
+      "name": "zero section rank",
+      "message": {
+        "protocol_version": "1.0",
+        "message_id": "fixture-simulation.location.set",
+        "correlation_id": null,
+        "type": "simulation.location.set",
+        "sent_at": "2026-07-30T12:00:00Z",
+        "device_id": "fixture-device",
+        "simulation_id": "fixture-simulation",
+        "sequence": 3,
+        "payload": {
+          "location": {
+            "lat": 48.87751883183763,
+            "lon": 2.35899291962574,
+            "altitude_m": null,
+            "accuracy_m": 3,
+            "bearing_deg": null,
+            "speed_mps": null
+          },
+          "railway_position": {
+            "line_code": "001000",
+            "section_rank": 0,
+            "position_m": 52,
+            "label": "000+052"
+          }
+        }
+      }
+    },
+    {
+      "name": "unsafe sequence",
+      "message": {
+        "protocol_version": "1.0",
+        "message_id": "fixture-simulation.start",
+        "correlation_id": null,
+        "type": "simulation.start",
+        "sent_at": "2026-07-30T12:00:00Z",
+        "device_id": "fixture-device",
+        "simulation_id": "fixture-simulation",
+        "sequence": 9007199254740992,
+        "payload": {}
+      }
+    },
+    {
+      "name": "missing simulation scope",
+      "message": {
+        "protocol_version": "1.0",
+        "message_id": "fixture-simulation.start",
+        "correlation_id": null,
+        "type": "simulation.start",
+        "sent_at": "2026-07-30T12:00:00Z",
+        "device_id": "fixture-device",
+        "simulation_id": null,
+        "sequence": 2,
+        "payload": {}
+      }
+    },
+    {
+      "name": "incorrect peer scope",
+      "message": {
+        "protocol_version": "1.0",
+        "message_id": "fixture-heartbeat",
+        "correlation_id": null,
+        "type": "heartbeat",
+        "sent_at": "2026-07-30T12:00:00Z",
+        "device_id": "fixture-device",
+        "simulation_id": "fixture-simulation",
+        "sequence": null,
+        "payload": {}
+      }
+    },
+    {
+      "name": "missing applied telemetry scope",
+      "message": {
+        "protocol_version": "1.0",
+        "message_id": "fixture-telemetry.location",
+        "correlation_id": null,
+        "type": "telemetry.location",
+        "sent_at": "2026-07-30T12:00:00Z",
+        "device_id": "fixture-device",
+        "simulation_id": null,
+        "sequence": null,
+        "payload": {
+          "observed_at": "2026-07-30T12:00:00Z",
+          "kind": "applied_mock",
+          "location": {
+            "lat": 48.87751883183763,
+            "lon": 2.35899291962574
+          }
+        }
+      }
+    },
+    {
+      "name": "missing status snapshot scope",
+      "message": {
+        "protocol_version": "1.0",
+        "message_id": "fixture-telemetry.status",
+        "correlation_id": null,
+        "type": "telemetry.status",
+        "sent_at": "2026-07-30T12:00:00Z",
+        "device_id": "fixture-device",
+        "simulation_id": null,
+        "sequence": null,
+        "payload": {
+          "observed_at": "2026-07-30T12:00:00Z",
+          "capabilities": {
+            "app_version": "0.1.0",
+            "supported_protocol_versions": [
+              "1.0"
+            ],
+            "android_api_level": 35,
+            "mock_location_supported": true,
+            "mock_provider_selected": true,
+            "location_permissions_granted": true,
+            "background_execution_available": true,
+            "location_services_enabled": true,
+            "connection_state": "ready",
+            "execution_state": "running",
+            "can_pause_resume": false,
+            "location_telemetry_enabled": true
+          },
+          "state": {
+            "known": true,
+            "lifecycle": "running",
+            "latest_sequence": 3,
+            "target_location": {
+              "lat": 48.87751883183763,
+              "lon": 2.35899291962574
+            },
+            "applied_location": {
+              "lat": 48.87751883183763,
+              "lon": 2.35899291962574
+            },
+            "provider_ready": true,
+            "last_error": null,
+            "mock_location_active": true
+          }
+        }
+      }
+    },
+    {
+      "name": "missing reply correlation",
+      "message": {
+        "protocol_version": "1.0",
+        "message_id": "fixture-command.result",
+        "correlation_id": null,
+        "type": "command.result",
+        "sent_at": "2026-07-30T12:00:00Z",
+        "device_id": "fixture-device",
+        "simulation_id": "fixture-simulation",
+        "sequence": 3,
+        "payload": {
+          "status": "applied",
+          "error": null
+        }
+      }
+    },
+    {
+      "name": "malformed calendar timestamp",
+      "message": {
+        "protocol_version": "1.0",
+        "message_id": "fixture-heartbeat",
+        "correlation_id": null,
+        "type": "heartbeat",
+        "sent_at": "2026-02-31T12:00:00Z",
+        "device_id": "fixture-device",
+        "simulation_id": null,
+        "sequence": null,
+        "payload": {}
+      }
+    },
+    {
+      "name": "non-UTC representation",
+      "message": {
+        "protocol_version": "1.0",
+        "message_id": "fixture-heartbeat",
+        "correlation_id": null,
+        "type": "heartbeat",
+        "sent_at": "2026-07-30T13:00:00+01:00",
+        "device_id": "fixture-device",
+        "simulation_id": null,
+        "sequence": null,
+        "payload": {}
+      }
+    },
+    {
+      "name": "unknown type",
+      "message": {
+        "protocol_version": "1.0",
+        "message_id": "fixture-heartbeat",
+        "correlation_id": null,
+        "type": "ping",
+        "sent_at": "2026-07-30T12:00:00Z",
+        "device_id": "fixture-device",
+        "simulation_id": null,
+        "sequence": null,
+        "payload": {}
+      }
+    },
+    {
+      "name": "unsupported protocol version",
+      "message": {
+        "protocol_version": "2.0",
+        "message_id": "fixture-heartbeat",
+        "correlation_id": null,
+        "type": "heartbeat",
+        "sent_at": "2026-07-30T12:00:00Z",
+        "device_id": "fixture-device",
+        "simulation_id": null,
+        "sequence": null,
+        "payload": {}
+      }
+    },
+    {
+      "name": "rejection without error",
+      "message": {
+        "protocol_version": "1.0",
+        "message_id": "fixture-rejected",
+        "correlation_id": "fixture-simulation.start",
+        "type": "command.result",
+        "sent_at": "2026-07-30T12:00:00Z",
+        "device_id": "fixture-device",
+        "simulation_id": "fixture-simulation",
+        "sequence": 2,
+        "payload": {
+          "status": "rejected",
+          "error": null
+        }
+      }
+    },
+    {
+      "name": "unknown error code",
+      "message": {
+        "protocol_version": "1.0",
+        "message_id": "fixture-rejected",
+        "correlation_id": "fixture-simulation.start",
+        "type": "command.result",
+        "sent_at": "2026-07-30T12:00:00Z",
+        "device_id": "fixture-device",
+        "simulation_id": "fixture-simulation",
+        "sequence": 2,
+        "payload": {
+          "status": "rejected",
+          "error": {
+            "code": "UNDOCUMENTED_ERROR",
+            "message": "Select AROW as the mock location provider.",
+            "retryable": false
+          }
+        }
+      }
+    },
+    {
+      "name": "unknown simulation with applied state",
+      "message": {
+        "protocol_version": "1.0",
+        "message_id": "fixture-unknown-simulation",
+        "correlation_id": "fixture-simulation.state.request",
+        "type": "simulation.state.snapshot",
+        "sent_at": "2026-07-30T12:00:00Z",
+        "device_id": "fixture-device",
+        "simulation_id": "fixture-simulation",
+        "sequence": null,
+        "payload": {
+          "known": false,
+          "lifecycle": "unconfigured",
+          "latest_sequence": null,
+          "target_location": null,
+          "applied_location": {
+            "lat": 48.87751883183763,
+            "lon": 2.35899291962574
+          },
+          "provider_ready": true,
+          "last_error": null,
+          "mock_location_active": false
+        }
+      }
+    },
+    {
+      "name": "missing stop policy",
+      "message": {
+        "protocol_version": "1.0",
+        "message_id": "fixture-simulation.stop",
+        "correlation_id": null,
+        "type": "simulation.stop",
+        "sent_at": "2026-07-30T12:00:00Z",
+        "device_id": "fixture-device",
+        "simulation_id": "fixture-simulation",
+        "sequence": 6,
+        "payload": {}
+      }
+    }
+  ]
+}
