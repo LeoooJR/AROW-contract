@@ -6,7 +6,6 @@ The shared railway reference and device exchange contract for
 
 - [Railway reference and app adoption](docs/reference-data.md)
 - [Desktop and Mobile exchange v1.0](docs/protocol-v1.md)
-- [Architecture and implementation plan](docs/architecture.md)
 
 ## Build and verify
 
