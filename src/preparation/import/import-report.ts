@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { styleText } from "node:util";
 
 import { isRecord } from "../../value-validation.ts";
 import { parseMilestoneLabel } from "../../domain/kilometric-position.ts";
@@ -119,4 +120,15 @@ export function validateImportReport(
       );
     }
   }
+}
+
+export function duplicateFilterWarning(
+  count: number,
+  reportPath: string,
+  colors = process.env.NO_COLOR === undefined && Boolean(process.stderr.isTTY),
+): string {
+  const message = `WARNING: DUPLICATE FILTER APPLIED — FIRST CSV OCCURRENCE WINS. Discarded ${count} duplicate rows. Audit: ${reportPath}`;
+  return colors && process.env.NO_COLOR === undefined
+    ? styleText(["red", "bold"], message, { validateStream: false })
+    : message;
 }

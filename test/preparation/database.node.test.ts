@@ -1,0 +1,342 @@
+import assert from "node:assert/strict";
+import { test, describe, beforeEach, afterEach } from "node:test";
+import { each } from "../cases.ts";
+
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+
+import { FIND_CURRENT_MILESTONE_QUERY } from "../../src/reference/queries.ts";
+import {
+  completeRailwaySections,
+  createRailwayDatabase,
+} from "../../src/preparation/import/database.ts";
+import { validateRailwayDatabase } from "../../src/preparation/snapshot/database-validation.ts";
+import type {
+  GenerationSummary,
+  RailwaySectionWithGeometry,
+} from "../../src/reference/geometry-types.ts";
+import type { Milestone } from "../../src/preparation/import/types.ts";
+
+const geometrySections: readonly RailwaySectionWithGeometry[] = [1, 2, 3].map(
+  (rank) => ({
+    code: "001000",
+    gaiaId: `gaia-${rank}`,
+    hasGeometry: 1,
+    name: "Test railway",
+    railwayType: "Ligne",
+    rank,
+  }),
+);
+
+function point(code: string, rank: number, positionMeters: number): Milestone {
+  return Object.freeze({
+    code,
+    label: `${Math.floor(positionMeters / 1000)}+${String(positionMeters % 1000).padStart(3, "0")}`,
+    latitude: 45,
+    longitude: 4,
+    positionMeters,
+    rank,
+  });
+}
+
+const milestones = Object.freeze([
+  point("001000", 1, 150_000),
+  point("002000", 1, 99_500),
+  point("001000", 1, 99_000),
+  point("001000", 2, 100_000),
+  point("001000", 1, 100_000),
+]);
+const sections = completeRailwaySections(geometrySections, milestones);
+const summary: GenerationSummary = {
+  duplicateMilestoneCount: 0,
+  fallbackSectionCount: 1,
+  geometryCount: 3,
+  geometryWithoutMilestoneCount: 1,
+  milestoneCount: 5,
+  railwaySectionCount: 4,
+  skippedMilestoneCount: 0,
+};
+
+describe("generated section milestone metadata", () => {
+  test("fallback ranks inherit their known line name", () => {
+    const completed = completeRailwaySections(geometrySections, [
+      point("001000", 4, 100_000),
+    ]);
+    assert.partialDeepStrictEqual(
+      completed.find((section) => section.rank === 4),
+      {
+        code: "001000",
+        name: "Test railway",
+        hasGeometry: 0,
+      },
+    );
+  });
+  let directory: string;
+  let path: string;
+
+  beforeEach(() => {
+    directory = mkdtempSync(join(tmpdir(), "arow-section-metadata-"));
+    path = join(directory, "reference.sqlite");
+    createRailwayDatabase(path, sections, milestones);
+  });
+
+  afterEach(() => rmSync(directory, { recursive: true, force: true }));
+
+  test("counts exact sections and assigns numeric ordinals without mutating unsorted input", () => {
+    const database = new DatabaseSync(path, { readOnly: true });
+    try {
+      assert.deepEqual(
+        { ...database.prepare("PRAGMA user_version").get() },
+        {
+          user_version: 5,
+        },
+      );
+      assert.deepEqual(
+        database
+          .prepare(
+            "SELECT code_ligne, rg_troncon, milestone_count FROM railway_sections ORDER BY code_ligne, rg_troncon",
+          )
+          .all()
+          .map((row) => ({ ...row })),
+        [
+          { code_ligne: "001000", rg_troncon: 1, milestone_count: 3 },
+          { code_ligne: "001000", rg_troncon: 2, milestone_count: 1 },
+          { code_ligne: "001000", rg_troncon: 3, milestone_count: 0 },
+          { code_ligne: "002000", rg_troncon: 1, milestone_count: 1 },
+        ],
+      );
+      assert.deepEqual(
+        database
+          .prepare(
+            "SELECT position_m, position_in_section FROM kilometric_points WHERE code_ligne = '001000' AND rg_troncon = 1 ORDER BY position_m",
+          )
+          .all()
+          .map((row) => ({ ...row })),
+        [
+          { position_m: 99_000, position_in_section: 1 },
+          { position_m: 100_000, position_in_section: 2 },
+          { position_m: 150_000, position_in_section: 3 },
+        ],
+      );
+      assert.equal(milestones[0].positionMeters, 150_000);
+      assert.doesNotThrow(() => validateRailwayDatabase(path, summary));
+    } finally {
+      database.close();
+    }
+  });
+
+  each([
+    [
+      "class",
+      "UPDATE kilometric_points SET visibility_class = 2 WHERE position_m = 99000",
+    ],
+    ["index", "DROP INDEX kilometric_points_display_idx"],
+    [
+      "index",
+      "DROP INDEX kilometric_points_display_idx; CREATE INDEX kilometric_points_display_idx ON kilometric_points(visibility_class, latitude, longitude)",
+    ],
+    [
+      "index",
+      "DROP INDEX kilometric_points_display_idx; CREATE INDEX kilometric_points_display_idx ON kilometric_points(visibility_class, longitude, latitude, label)",
+    ],
+    [
+      "index",
+      "DROP INDEX kilometric_points_display_idx; CREATE INDEX kilometric_points_display_idx ON kilometric_points(visibility_class, longitude, latitude) WHERE visibility_class = 0",
+    ],
+    [
+      "count",
+      "UPDATE railway_sections SET milestone_count = 4 WHERE code_ligne = '001000' AND rg_troncon = 1",
+    ],
+    [
+      "count",
+      "UPDATE railway_sections SET milestone_count = CASE rg_troncon WHEN 1 THEN 2 WHEN 2 THEN 2 ELSE milestone_count END WHERE code_ligne = '001000'",
+    ],
+    [
+      "position",
+      "UPDATE kilometric_points SET position_in_section = 4 - position_in_section WHERE code_ligne = '001000' AND rg_troncon = 1",
+    ],
+    [
+      "position",
+      "UPDATE kilometric_points SET position_in_section = 1 WHERE code_ligne = '001000' AND rg_troncon = 1",
+    ],
+  ])(
+    "rejects corrupt %s metadata independently of snapshot totals",
+    (kind, sql) => {
+      const database = new DatabaseSync(path);
+      database.exec(sql);
+      database.close();
+      assert.throws(
+        () => validateRailwayDatabase(path, summary),
+        kind === "count"
+          ? "invalid section milestone count"
+          : kind === "class"
+            ? "invalid point visibility class"
+            : kind === "index"
+              ? "missing or invalid point display index"
+              : "invalid milestone section position",
+      );
+    },
+  );
+
+  test("rejects duplicate points and rolls back generated tables", () => {
+    const duplicatePath = join(directory, "duplicate.sqlite");
+    assert.throws(() =>
+      createRailwayDatabase(duplicatePath, sections, [
+        ...milestones,
+        milestones[0],
+      ]),
+    );
+    const database = new DatabaseSync(duplicatePath, { readOnly: true });
+    try {
+      assert.deepEqual(
+        database
+          .prepare("SELECT name FROM sqlite_schema WHERE type = 'table'")
+          .all()
+          .map((row) => ({ ...row })),
+        [],
+      );
+    } finally {
+      database.close();
+    }
+  });
+
+  test("stores exact endpoints for unsorted, empty, single and fallback sections", () => {
+    const database = new DatabaseSync(path, { readOnly: true });
+    try {
+      assert.deepEqual(
+        database
+          .prepare(
+            "SELECT first_recorded_position_m, last_recorded_position_m FROM railway_sections ORDER BY code_ligne, rg_troncon",
+          )
+          .all()
+          .map((row) => ({ ...row })),
+        [
+          {
+            first_recorded_position_m: 99000,
+            last_recorded_position_m: 150000,
+          },
+          {
+            first_recorded_position_m: 100000,
+            last_recorded_position_m: 100000,
+          },
+          { first_recorded_position_m: null, last_recorded_position_m: null },
+          { first_recorded_position_m: 99500, last_recorded_position_m: 99500 },
+        ],
+      );
+    } finally {
+      database.close();
+    }
+  });
+
+  test("rejects a referenced interior point as an endpoint", () => {
+    const database = new DatabaseSync(path);
+    database.exec(
+      "PRAGMA foreign_keys = ON; UPDATE railway_sections SET last_recorded_position_m = 100000 WHERE code_ligne = '001000' AND rg_troncon = 1",
+    );
+    assert.deepEqual(
+      database
+        .prepare("PRAGMA foreign_key_check")
+        .all()
+        .map((row) => ({ ...row })),
+      [],
+    );
+    database.close();
+    assert.throws(() => validateRailwayDatabase(path, summary), {
+      message: new RegExp("invalid recorded section endpoints"),
+    });
+  });
+
+  test("rejects endpoint constraints changed from deferred to immediate", () => {
+    const database = new DatabaseSync(path, { defensive: false });
+    database.exec(
+      "PRAGMA writable_schema = ON; UPDATE sqlite_schema SET sql = replace(sql, 'DEFERRABLE INITIALLY DEFERRED', 'NOT DEFERRABLE INITIALLY IMMEDIATE') WHERE name = 'railway_sections'; PRAGMA writable_schema = OFF",
+    );
+    database.close();
+    assert.throws(() => validateRailwayDatabase(path, summary), {
+      message: new RegExp("invalid section endpoint schema"),
+    });
+  });
+
+  test("enforces class constraints and creates planner statistics after bulk insertion", () => {
+    const database = new DatabaseSync(path);
+    try {
+      for (const value of ["NULL", "-1", "4", "0.5"]) {
+        assert.throws(() =>
+          database.exec(
+            `UPDATE kilometric_points SET visibility_class = ${value}`,
+          ),
+        );
+      }
+      assert.notEqual(
+        database
+          .prepare(
+            "SELECT stat FROM sqlite_stat1 WHERE idx = 'kilometric_points_display_idx'",
+          )
+          .get(),
+        undefined,
+      );
+      assert.deepEqual(
+        database
+          .prepare(
+            "SELECT position_m, visibility_class FROM kilometric_points ORDER BY code_ligne, rg_troncon, position_m",
+          )
+          .all()
+          .map((row) => ({ ...row })),
+        [
+          { position_m: 99000, visibility_class: 0 },
+          { position_m: 100000, visibility_class: 0 },
+          { position_m: 150000, visibility_class: 0 },
+          { position_m: 100000, visibility_class: 0 },
+          { position_m: 99500, visibility_class: 1 },
+        ],
+      );
+    } finally {
+      database.close();
+    }
+  });
+
+  test("rejects names that would prevent loading the searchable catalogue", () => {
+    const database = new DatabaseSync(path);
+    database.exec(
+      "UPDATE railway_sections SET lib_ligne = 'Conflicting name' WHERE code_ligne = '001000' AND rg_troncon = 2",
+    );
+    database.close();
+    assert.throws(() => validateRailwayDatabase(path, summary), {
+      message: new RegExp("conflicting railway line names"),
+    });
+  });
+
+  test("reads stored metadata using two primary-key searches without aggregates", () => {
+    const database = new DatabaseSync(path, { readOnly: true });
+    try {
+      assert.partialDeepStrictEqual(
+        database
+          .prepare(FIND_CURRENT_MILESTONE_QUERY)
+          .get("001000", 1, 100_000),
+        { position_in_section: 2, total: 3 },
+      );
+      assert.doesNotMatch(FIND_CURRENT_MILESTONE_QUERY, /COUNT\s*\(/i);
+      const plan = database
+        .prepare(`EXPLAIN QUERY PLAN ${FIND_CURRENT_MILESTONE_QUERY}`)
+        .all("001000", 1, 100_000);
+      assert.ok(
+        plan.some((row) =>
+          String(row.detail).includes("SEARCH current USING PRIMARY KEY"),
+        ),
+      );
+      assert.ok(
+        plan.some((row) =>
+          String(row.detail).includes("SEARCH section USING PRIMARY KEY"),
+        ),
+      );
+      assert.equal(
+        plan.some((row) => /SCAN|SUBQUERY/.test(String(row.detail))),
+        false,
+      );
+    } finally {
+      database.close();
+    }
+  });
+});

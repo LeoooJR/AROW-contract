@@ -48,8 +48,11 @@ unpublished.
 | [src/preparation](src/preparation) | Pinned SNCF import, duplicate audit, and verified bundle generation |
 | [schemas](schemas) and [fixtures](fixtures) | Portable railway and exchange contracts and conformance examples |
 
-`npm pack` builds an installable local TypeScript archive with the domain,
-reference, schemas, and fixtures available through package exports. Python
-consumers use the SQLite and GeoJSON bundle plus the JSON schemas. Neither
-application has been switched to the contract yet. The wire contract has
-fixtures ready for both applications to adopt when transport work begins.
+`npm pack` builds an installable TypeScript archive with the domain,
+reference, schemas, and fixtures available through package exports. Mobile
+installs this archive through its npm lockfile. Its asset commands use the
+Node-only exports under `@arow/contract/node/`. Desktop integration and
+live exchange remain future work.
+
+Python consumers can use the generated SQLite and GeoJSON bundle plus the
+JSON schemas without a JavaScript runtime.

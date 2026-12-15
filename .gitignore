@@ -2,3 +2,4 @@
 /dist/
 /artifacts/
 __pycache__/
+/dist-cjs/

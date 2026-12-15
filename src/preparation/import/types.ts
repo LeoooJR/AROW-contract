@@ -80,3 +80,19 @@ export interface StagingWorkspace extends SourcePaths {
   readonly stagedGeojsonPath: string;
   readonly stagedImportReportPath: string;
 }
+
+export interface InstallationWorkspace extends StagingWorkspace {
+  readonly directory: string;
+  readonly targetDatabasePath: string;
+  readonly targetGeojsonPath: string;
+  readonly targetImportReportPath: string;
+}
+
+export interface SetupOptions {
+  readonly databasePath?: string;
+  readonly expectedSnapshot?: GenerationSummary | undefined;
+  readonly fetchImplementation?: FetchImplementation;
+  readonly geojsonPath?: string;
+  readonly logger?: GenerationLogger;
+  readonly resources?: RailwayResources;
+}
