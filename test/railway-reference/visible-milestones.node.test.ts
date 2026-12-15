@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { DatabaseSync } from "node:sqlite";
-import type { RailwayReferenceDatabase } from "../../src/reference/reader.ts";
+import type { RailwayReferenceDatabase } from "../../src/reference/repository.ts";
 import { findVisibleMilestones } from "../../src/reference/repository.ts";
 import {
   MILESTONE_DISPLAY_CLASSES,

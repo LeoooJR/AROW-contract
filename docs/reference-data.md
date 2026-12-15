@@ -44,6 +44,17 @@ the pins and expected summary and increment the data revision. For a breaking
 SQLite layout change, increment its schema version and update both consumers.
 Keep wire major/minor negotiation independent of data releases.
 
+The Mobile asset check compares each GeoJSON section's identity, name, railway
+type, and GAIA ID with its SQLite row. It can verify these fields offline using
+only the two bundled runtime files.
+
+The flat-file installer publishes validated files under the
+`.railway-database-install.lock` directory in the output folder. Read the
+installed files after the installer succeeds. If rollback fails, the error
+identifies the staging directory containing the retained backups. Recover the
+previous set before removing the lock and retrying. Each backup filename
+includes its original output filename.
+
 ## Adopt on Mobile
 
 Use the built `@arow/contract` TypeScript package for IDs, records, domain

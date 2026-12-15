@@ -64,9 +64,9 @@ function requireLineCoordinates(
     throw new Error(`${context} must contain at least two positions`);
   }
 
-  value.forEach((position, index) => {
+  for (const [index, position] of value.entries()) {
     requirePosition(position, `${context}[${index}]`);
-  });
+  }
 }
 
 function requireGeometry(
@@ -87,20 +87,24 @@ function requireGeometry(
       throw new Error(`${context} must contain line coordinates`);
     }
 
-    value.coordinates.forEach((line, index) => {
+    for (const [index, line] of value.coordinates.entries()) {
       requireLineCoordinates(line, `${context} coordinates[${index}]`);
-    });
+    }
     return;
   }
 
   throw new Error(`${context} must be a LineString or MultiLineString`);
 }
 
-function railwaySectionFromFeature(
+function decodeRailwayFeature(
   value: unknown,
   index: number,
-  allowSourceProperties = false,
-): RailwaySectionWithGeometry {
+  source: boolean,
+): {
+  id: string;
+  geometry: RailwayGeometry;
+  section: RailwaySectionWithGeometry;
+} {
   const context = `Railway feature ${index}`;
   if (
     !isRecord(value) ||
@@ -110,8 +114,8 @@ function railwaySectionFromFeature(
     throw new Error(`${context} must be a GeoJSON feature with properties`);
   }
 
-  requireGeometry(value.geometry, context);
-  const properties = value.properties;
+  const { geometry, properties } = value;
+  requireGeometry(geometry, context);
   const code = requireCanonicalLineCode(
     properties.code_ligne,
     `${context} code_ligne`,
@@ -121,22 +125,26 @@ function railwaySectionFromFeature(
     `${context} rg_troncon`,
   );
   const id = new RailwaySectionId(code, rank).value;
-  if (value.id !== id) {
-    throw new Error(`${context} id must be ${id}`);
+  if (value.id !== id && (!source || value.id !== undefined)) {
+    throw new Error(
+      source
+        ? `${context} contains an invalid existing id`
+        : `${context} id must be ${id}`,
+    );
   }
   for (const property of Object.keys(properties)) {
     if (
       !RAILWAY_PROPERTIES.includes(property) &&
-      !(allowSourceProperties && REMOVED_PROPERTIES.has(property))
+      !(source && REMOVED_PROPERTIES.has(property))
     ) {
       throw new Error(`${context} contains unexpected property ${property}`);
     }
   }
 
-  return Object.freeze({
+  const section = Object.freeze({
     code,
     gaiaId: requireNonEmptyString(properties.idgaia, `${context} idgaia`),
-    hasGeometry: 1,
+    hasGeometry: 1 as const,
     name: requireNonEmptyString(properties.lib_ligne, `${context} lib_ligne`),
     railwayType: requireNonEmptyString(
       properties.type_ligne,
@@ -144,39 +152,17 @@ function railwaySectionFromFeature(
     ),
     rank,
   });
+  return { id, geometry, section };
 }
 
-function normalizedFeature(value: unknown, index: number): RailwayFeature {
-  const context = `Railway feature ${index}`;
-  if (!isRecord(value) || !isRecord(value.properties)) {
-    throw new Error(`${context} must be a GeoJSON feature with properties`);
-  }
-  const normalizedId = new RailwaySectionId(
-    requireCanonicalLineCode(
-      value.properties.code_ligne,
-      `${context} code_ligne`,
-    ),
-    requirePositiveInteger(
-      value.properties.rg_troncon,
-      `${context} rg_troncon`,
-    ),
-  ).value;
-  const section = railwaySectionFromFeature(
-    {
-      ...value,
-      id: normalizedId,
-    },
-    index,
-    true,
-  );
-  requireGeometry(value.geometry, context);
-  if (value.id !== undefined && value.id !== normalizedId) {
-    throw new Error(`${context} contains an invalid existing id`);
-  }
-
+function normalizedFeature({
+  id,
+  geometry,
+  section,
+}: ReturnType<typeof decodeRailwayFeature>): RailwayFeature {
   return Object.freeze({
     type: "Feature",
-    geometry: value.geometry,
+    geometry,
     properties: Object.freeze({
       type_ligne: section.railwayType,
       idgaia: section.gaiaId,
@@ -184,7 +170,7 @@ function normalizedFeature(value: unknown, index: number): RailwayFeature {
       lib_ligne: section.name,
       rg_troncon: section.rank,
     }),
-    id: normalizedId,
+    id,
   });
 }
 
@@ -200,45 +186,33 @@ function requireFeatureCollection(value: unknown): asserts value is Readonly<{
   }
 }
 
-function requireUniqueSections(
-  sections: readonly RailwaySectionWithGeometry[],
-): void {
+function decodeRailwayFeatures(value: unknown, source: boolean) {
+  requireFeatureCollection(value);
   const ids = new Set<string>();
-  for (const section of sections) {
-    const id = new RailwaySectionId(section.code, section.rank).value;
-    if (ids.has(id)) {
-      throw new Error(`Duplicate railway section ${id}`);
+  return Array.from(value.features, (feature, index) => {
+    const decoded = decodeRailwayFeature(feature, index, source);
+    if (ids.has(decoded.id)) {
+      throw new Error(`Duplicate railway section ${decoded.id}`);
     }
-    ids.add(id);
-  }
+    ids.add(decoded.id);
+    return decoded;
+  });
 }
 
 export function normalizeRailwayGeoJson(value: unknown): NormalizedRailwayData {
-  requireFeatureCollection(value);
-  const features = value.features.map(normalizedFeature);
+  const decoded = decodeRailwayFeatures(value, true);
   const geojson: RailwayFeatureCollection = Object.freeze({
     type: "FeatureCollection",
-    features: Object.freeze(features),
+    features: Object.freeze(decoded.map(normalizedFeature)),
   });
-  const sections = features.map((feature, index) =>
-    railwaySectionFromFeature(feature, index),
-  );
-  requireUniqueSections(sections);
   return Object.freeze({
     geojson,
-    sections: Object.freeze(sections),
+    sections: Object.freeze(decoded.map(({ section }) => section)),
   });
 }
 
 export function parseRailwaySections(
   value: unknown,
 ): readonly RailwaySectionWithGeometry[] {
-  requireFeatureCollection(value);
-
-  const sections = value.features.map((feature, index) =>
-    railwaySectionFromFeature(feature, index),
-  );
-  requireUniqueSections(sections);
-
-  return sections;
+  return decodeRailwayFeatures(value, false).map(({ section }) => section);
 }

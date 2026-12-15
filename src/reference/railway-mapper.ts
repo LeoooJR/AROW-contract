@@ -3,11 +3,7 @@ import type {
   RailwaySectionGeometry,
   RailwaySectionInput,
 } from "../domain/railway-section.ts";
-import {
-  isNonEmptyString,
-  isRecord,
-  isUnsignedInteger,
-} from "../value-validation.ts";
+import { isNonEmptyString, isRecord } from "../value-validation.ts";
 import { decodeRailwaySectionDatabaseRow } from "./records.ts";
 import { isMilestoneLabelForPosition } from "../domain/kilometric-position.ts";
 
@@ -43,26 +39,24 @@ function decodeSearchableRailwaySection(
   const context = `at row ${index}`;
 
   try {
+    const row = decodeRailwaySectionDatabaseRow(value, context);
+    const minimum = row.first_recorded_position_m;
+    const maximum = row.last_recorded_position_m;
     if (
       !isRecord(value) ||
-      !isUnsignedInteger(value.minimum_position_m) ||
+      minimum === null ||
+      maximum === null ||
+      (value.minimum_position_m !== undefined &&
+        value.minimum_position_m !== minimum) ||
+      (value.maximum_position_m !== undefined &&
+        value.maximum_position_m !== maximum) ||
       !isNonEmptyString(value.minimum_label) ||
-      !isUnsignedInteger(value.maximum_position_m) ||
       !isNonEmptyString(value.maximum_label) ||
-      !isMilestoneLabelForPosition(
-        value.minimum_label,
-        value.minimum_position_m,
-      ) ||
-      !isMilestoneLabelForPosition(
-        value.maximum_label,
-        value.maximum_position_m,
-      ) ||
-      value.minimum_position_m > value.maximum_position_m
+      !isMilestoneLabelForPosition(value.minimum_label, minimum) ||
+      !isMilestoneLabelForPosition(value.maximum_label, maximum)
     ) {
       throw new Error("Invalid milestone range");
     }
-
-    const row = decodeRailwaySectionDatabaseRow(value, context);
 
     return {
       lineCode: row.code_ligne,
@@ -71,9 +65,9 @@ function decodeSearchableRailwaySection(
         geometry: geometryFromDatabaseRow(row),
         milestoneRange: {
           maximumLabel: value.maximum_label,
-          maximumPositionMeters: value.maximum_position_m,
+          maximumPositionMeters: maximum,
           minimumLabel: value.minimum_label,
-          minimumPositionMeters: value.minimum_position_m,
+          minimumPositionMeters: minimum,
         },
         sectionRank: row.rg_troncon,
       },

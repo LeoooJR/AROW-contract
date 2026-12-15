@@ -13,7 +13,6 @@ import {
   promoteStagedOutputs,
   removeStagingWorkspace,
 } from "../../src/preparation/import/staging.ts";
-import { RAILWAY_RESOURCES } from "../../src/preparation/import/resources.ts";
 import { setupRailwayDatabase } from "../../src/preparation/import/install.ts";
 
 test("warns in red and bold, preserves plain output, and respects NO_COLOR", () => {
@@ -43,7 +42,6 @@ test("rolls back all three outputs when promotion fails partway through", () => 
   const workspace = createStagingWorkspace({
     databasePath: join(directory, "reference.sqlite"),
     geojsonPath: join(directory, "railways.geojson"),
-    resources: RAILWAY_RESOURCES,
   });
   const outputs = [
     workspace.targetImportReportPath,

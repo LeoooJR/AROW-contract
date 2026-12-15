@@ -141,3 +141,25 @@ describe("railway assembly", () => {
     });
   });
 });
+
+test("uses stored endpoints and rejects contradictory compatibility aliases", () => {
+  const contradictory = {
+    ...BASE_ROW,
+    minimum_position_m: 509_000,
+    minimum_label: "509+000",
+  };
+  assert.throws(
+    () => searchableSectionRowsToRailways([contradictory]),
+    /Invalid searchable railway section at row 0/,
+  );
+  const { minimum_position_m, maximum_position_m, ...canonical } = BASE_ROW;
+  const [railway] = searchableSectionRowsToRailways([canonical]);
+  assert.equal(
+    railway?.sections[0]?.milestoneRange?.minimumPositionMeters,
+    minimum_position_m,
+  );
+  assert.equal(
+    railway?.sections[0]?.milestoneRange?.maximumPositionMeters,
+    maximum_position_m,
+  );
+});

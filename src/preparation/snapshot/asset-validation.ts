@@ -41,7 +41,7 @@ export function validationFailure(asset: string, cause: unknown): Error {
 function validateRailwayGeoJson(
   geojsonPath: string,
   expectedSnapshot: GenerationSummary,
-): void {
+) {
   try {
     const value: unknown = JSON.parse(readFileSync(geojsonPath, "utf8"));
     const sections = parseRailwaySections(value);
@@ -50,19 +50,9 @@ function validateRailwayGeoJson(
         `Expected ${expectedSnapshot.geometryCount} railway features, received ${sections.length}.`,
       );
     }
+    return sections;
   } catch (cause) {
     throw validationFailure("Railway GeoJSON asset", cause);
-  }
-}
-
-function validateRailwaySqlite(
-  databasePath: string,
-  expectedSnapshot: GenerationSummary,
-): void {
-  try {
-    validateRailwayDatabase(databasePath, expectedSnapshot);
-  } catch (cause) {
-    throw validationFailure("Railway SQLite asset", cause);
   }
 }
 
@@ -71,6 +61,10 @@ export function validateBundledRailwayAssets({
   expectedSnapshot = EXPECTED_RAILWAY_SNAPSHOT,
   geojsonPath = DEFAULT_RAILWAY_GEOJSON_PATH,
 }: RailwayAssetValidationOptions = {}): void {
-  validateRailwayGeoJson(geojsonPath, expectedSnapshot);
-  validateRailwaySqlite(databasePath, expectedSnapshot);
+  const sections = validateRailwayGeoJson(geojsonPath, expectedSnapshot);
+  try {
+    validateRailwayDatabase(databasePath, expectedSnapshot, sections);
+  } catch (cause) {
+    throw validationFailure("Railway SQLite asset", cause);
+  }
 }

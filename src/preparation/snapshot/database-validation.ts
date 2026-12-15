@@ -1,4 +1,6 @@
 import { DatabaseSync, type SQLOutputValue } from "node:sqlite";
+import { RailwaySectionId } from "../../domain/railway-section-id.ts";
+import type { RailwaySectionWithGeometry } from "../../reference/geometry-types.ts";
 import type { GenerationSummary } from "./types.ts";
 import { validatePointDisplayMetadata } from "./point-display-metadata.ts";
 import { validateSectionEndpoints } from "./section-endpoints.ts";
@@ -11,6 +13,7 @@ import {
   FIND_INVALID_MILESTONE_ORDINAL,
   FIND_CONFLICTING_LINE_NAMES,
   SELECT_DATABASE_COUNTS,
+  SELECT_GEOMETRIC_SECTIONS,
 } from "./queries.ts";
 
 interface DatabaseCounts {
@@ -55,9 +58,40 @@ function databaseCounts(
   });
 }
 
+function validateGeometrySections(
+  database: DatabaseSync,
+  sections: readonly RailwaySectionWithGeometry[],
+): void {
+  const geometries = new Map(
+    sections.map((section) => [
+      new RailwaySectionId(section.code, section.rank).value,
+      section,
+    ]),
+  );
+  for (const row of database.prepare(SELECT_GEOMETRIC_SECTIONS).iterate()) {
+    const id = `${row.code_ligne}:${row.rg_troncon}`;
+    const section = geometries.get(id);
+    if (
+      section === undefined ||
+      section.gaiaId !== row.idgaia ||
+      section.name !== row.lib_ligne ||
+      section.railwayType !== row.type_ligne
+    ) {
+      throw new Error(`GeoJSON and SQLite disagree for railway section ${id}`);
+    }
+    geometries.delete(id);
+  }
+  if (geometries.size !== 0) {
+    throw new Error(
+      "GeoJSON contains railway sections with no matching SQLite geometry",
+    );
+  }
+}
+
 export function validateRailwayDatabase(
   databasePath: string,
   expected: GenerationSummary,
+  geometrySections?: readonly RailwaySectionWithGeometry[],
 ): void {
   const database = new DatabaseSync(databasePath, { readOnly: true });
   try {
@@ -107,6 +141,8 @@ export function validateRailwayDatabase(
         "Generated database row counts do not match their sources",
       );
     }
+    if (geometrySections !== undefined)
+      validateGeometrySections(database, geometrySections);
   } finally {
     database.close();
   }

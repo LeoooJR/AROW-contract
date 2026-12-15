@@ -8,6 +8,7 @@ import { test } from "node:test";
 import { parseMilestoneCsv } from "../dist/preparation/import/csv.js";
 import { completeRailwaySections, createRailwayDatabase } from "../dist/preparation/import/database.js";
 import { buildSnapshot } from "../dist/preparation/import/setup.js";
+import { validateBundledRailwayAssets } from "../dist/preparation/snapshot/asset-validation.js";
 import { validateRailwayDatabase } from "../dist/preparation/snapshot/database-validation.js";
 import { normalizeRailwayGeoJson, parseRailwaySections } from "../dist/reference/geometry.js";
 import {
@@ -97,4 +98,83 @@ test("failed offline pin verification leaves no partial bundle or staging direct
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("validates the geometry and SQLite as a matched bundle", () => {
+  const { geojson, sections } = normalizeRailwayGeoJson({
+    type: "FeatureCollection",
+    features: [feature(1)],
+  });
+  const dir = mkdtempSync(join(tmpdir(), "arow-asset-pair-"));
+  const databasePath = join(dir, "reference.sqlite");
+  const geojsonPath = join(dir, "lines.geojson");
+  const expectedSnapshot = {
+    duplicateMilestoneCount: 0,
+    fallbackSectionCount: 0,
+    geometryCount: 1,
+    geometryWithoutMilestoneCount: 0,
+    milestoneCount: 1,
+    railwaySectionCount: 1,
+    skippedMilestoneCount: 0,
+  };
+  const options = { databasePath, geojsonPath, expectedSnapshot };
+  try {
+    createRailwayDatabase(
+      databasePath,
+      sections,
+      parseMilestoneCsv(csv("Autre;000+052;001000-1;1000;1;48;2")).milestones,
+    );
+    writeFileSync(geojsonPath, JSON.stringify(geojson));
+    validateBundledRailwayAssets(options);
+    const original = geojson.features[0];
+    const mismatches = [
+      {
+        ...original,
+        id: "999999:1",
+        properties: { ...original.properties, code_ligne: "999999" },
+      },
+      {
+        ...original,
+        properties: { ...original.properties, idgaia: "different-gaia" },
+      },
+      {
+        ...original,
+        properties: { ...original.properties, type_ligne: "different-type" },
+      },
+      {
+        ...original,
+        properties: { ...original.properties, lib_ligne: "different-name" },
+      },
+    ];
+    for (const changed of mismatches) {
+      writeFileSync(
+        geojsonPath,
+        JSON.stringify({ ...geojson, features: [changed] }),
+      );
+      assert.throws(
+        () => validateBundledRailwayAssets(options),
+        /GeoJSON and SQLite disagree for railway section 001000:1/,
+      );
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("normalizes each feature in one position validation pass", () => {
+  const line = feature(1);
+  let longitudeReads = 0;
+  Object.defineProperty(line.geometry.coordinates[0], 0, {
+    get() {
+      ++longitudeReads;
+      return 2;
+    },
+  });
+  const { sections, geojson } = normalizeRailwayGeoJson({
+    type: "FeatureCollection",
+    features: [line],
+  });
+  assert.equal(longitudeReads, 1);
+  assert.equal(geojson.features[0].id, "001000:1");
+  assert.equal(sections[0].rank, 1);
 });

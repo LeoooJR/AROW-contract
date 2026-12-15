@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test, mock } from "node:test";
 
 import { DatabaseSync } from "node:sqlite";
-import type { RailwayReferenceDatabase } from "../../src/reference/reader.ts";
+import type { RailwayReferenceDatabase } from "../../src/reference/repository.ts";
 import { RailwaySectionId } from "../../src/domain/railway-section-id.ts";
 import { findRailwayMilestoneBounds } from "../../src/reference/repository.ts";
 

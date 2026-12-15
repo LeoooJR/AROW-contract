@@ -50,3 +50,9 @@ export const SELECT_DATABASE_COUNTS = `
         )) AS geometry_without_milestone_count,
     (SELECT COUNT(*) FROM kilometric_points) AS milestone_count
 `;
+
+export const SELECT_GEOMETRIC_SECTIONS = `
+  SELECT code_ligne, rg_troncon, idgaia, lib_ligne, type_ligne
+  FROM railway_sections
+  WHERE has_geometry = 1
+`;

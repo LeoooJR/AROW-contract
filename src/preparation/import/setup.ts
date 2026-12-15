@@ -148,7 +148,11 @@ export function buildStagedAssets(
       "\n",
   );
   createRailwayDatabase(workspace.stagedDatabasePath, sections, milestones);
-  validateRailwayDatabase(workspace.stagedDatabasePath, summary);
+  validateRailwayDatabase(
+    workspace.stagedDatabasePath,
+    summary,
+    geojsonSections,
+  );
   validateImportedMilestones(workspace.stagedDatabasePath, milestones);
   validateImportReport(workspace.stagedImportReportPath, summary);
   return Object.freeze({ skipped, summary });

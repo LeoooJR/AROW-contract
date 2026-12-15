@@ -8,6 +8,7 @@ import { downloadResource, RAILWAY_RESOURCES } from "./resources.ts";
 import { buildStagedAssets } from "./setup.ts";
 import {
   createStagingWorkspace,
+  InstallationRecoveryError,
   promoteStagedOutputs,
   removeStagingWorkspace,
 } from "./staging.ts";
@@ -71,15 +72,18 @@ export async function setupRailwayDatabase({
   const workspace = createStagingWorkspace({
     databasePath,
     geojsonPath,
-    resources,
   });
+  let retainBackups = false;
   try {
     await downloadRailwaySources(workspace, resources, fetchImplementation);
     const result = buildStagedAssets(workspace, expectedSnapshot);
     promoteStagedOutputs(workspace);
     reportGeneration(result, logger, workspace.targetImportReportPath);
     return result.summary;
+  } catch (error) {
+    retainBackups = error instanceof InstallationRecoveryError;
+    throw error;
   } finally {
-    removeStagingWorkspace(workspace);
+    if (!retainBackups) removeStagingWorkspace(workspace);
   }
 }

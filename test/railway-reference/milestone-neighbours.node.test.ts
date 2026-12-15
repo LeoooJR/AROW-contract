@@ -3,15 +3,10 @@ import { test, mock } from "node:test";
 import { each } from "../cases.ts";
 
 import { DatabaseSync } from "node:sqlite";
-import type { RailwayReferenceDatabase } from "../../src/reference/reader.ts";
+import type { RailwayReferenceDatabase } from "../../src/reference/repository.ts";
 import { MilestoneId } from "../../src/domain/milestone-id.ts";
 import { RailwaySectionId } from "../../src/domain/railway-section-id.ts";
 import { findMilestoneNeighbours } from "../../src/reference/repository.ts";
-import {
-  readPreviousMilestoneRow,
-  readNextMilestoneRow,
-  readCurrentMilestoneRow,
-} from "../../src/reference/reader.ts";
 import {
   FIND_PREVIOUS_MILESTONE_QUERY,
   FIND_NEXT_MILESTONE_QUERY,
@@ -21,34 +16,6 @@ import { milestoneRowsToNeighbours } from "../../src/reference/milestone-neighbo
 
 const id = (position: number, rank = 1, code = "001000") =>
   new MilestoneId(new RailwaySectionId(code, rank), position);
-
-each([
-  ["previous", readPreviousMilestoneRow, FIND_PREVIOUS_MILESTONE_QUERY],
-  ["next", readNextMilestoneRow, FIND_NEXT_MILESTONE_QUERY],
-  ["current", readCurrentMilestoneRow, FIND_CURRENT_MILESTONE_QUERY],
-] as const)(
-  "binds canonical identity and passes raw %s results through",
-  async (_name, readRow, query) => {
-    const raw = { untrusted: true };
-    const getFirstAsync = mock.fn(async () => {
-      throw new Error("database unavailable");
-    });
-    getFirstAsync.mock.mockImplementationOnce(async () => raw, 0);
-    getFirstAsync.mock.mockImplementationOnce(async () => null, 1);
-    const source = { getFirstAsync };
-    assert.equal(await readRow(source, id(99000)), raw);
-    assert.deepEqual(getFirstAsync.mock.calls[0]?.arguments, [
-      query,
-      "001000",
-      1,
-      99000,
-    ]);
-    assert.equal(await readRow(source, id(99000)), null);
-    await assert.rejects(readRow(source, id(99000)), {
-      message: new RegExp("database unavailable"),
-    });
-  },
-);
 
 test("numeric adjacency skips gaps, isolates sections and lines, and counts only recorded PKs", async () => {
   const database = new DatabaseSync(":memory:");
@@ -67,14 +34,23 @@ test("numeric adjacency skips gaps, isolates sections and lines, and counts only
     ('001000',1,150000,'150+000',47,6,3,0),
     ('001000',2,100000,'100+000',48,7,1,0),
     ('002000',1,99500,'99+500',49,8,1,1)`);
+  const getFirstAsync = mock.fn(
+    async (sql: string, ...bindings: (number | string)[]) =>
+      database.prepare(sql).get(...bindings) ?? null,
+  );
   const source: Pick<RailwayReferenceDatabase, "getFirstAsync"> = {
-    getFirstAsync: mock.fn(
-      async (sql: string, ...bindings: (number | string)[]) =>
-        database.prepare(sql).get(...bindings) ?? null,
-    ),
+    getFirstAsync,
   };
   try {
     const middle = await findMilestoneNeighbours(source, id(100000));
+    assert.deepEqual(
+      getFirstAsync.mock.calls.map(({ arguments: args }) => args),
+      [
+        [FIND_CURRENT_MILESTONE_QUERY, "001000", 1, 100000],
+        [FIND_PREVIOUS_MILESTONE_QUERY, "001000", 1, 100000],
+        [FIND_NEXT_MILESTONE_QUERY, "001000", 1, 100000],
+      ],
+    );
     assert.partialDeepStrictEqual(middle, { positionInSection: 2, total: 3 });
     assert.equal(middle?.current.id.value, "001000:1:100000");
     assert.equal(middle?.current.label, "100+000");
