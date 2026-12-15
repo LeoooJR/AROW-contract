@@ -1,6 +1,6 @@
 {
   "name": "@arow/contract",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -48,6 +48,11 @@
         "require": "./dist-cjs/preparation/snapshot/*.js",
         "default": "./dist/preparation/snapshot/*.js"
       }
+    },
+    "./geography/*": {
+      "types": "./dist/geography/*.d.ts",
+      "require": "./dist-cjs/geography/*.js",
+      "default": "./dist/geography/*.js"
     }
   },
   "scripts": {

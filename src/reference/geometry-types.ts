@@ -1,3 +1,6 @@
+import type { GeoJsonPosition } from "../geography/geojson-position.ts";
+export type { GeoJsonPosition } from "../geography/geojson-position.ts";
+
 interface RailwaySectionBase {
   readonly code: string;
   readonly name: string;
@@ -18,9 +21,6 @@ export interface RailwaySectionWithoutGeometry extends RailwaySectionBase {
 
 export type RailwaySection =
   RailwaySectionWithGeometry | RailwaySectionWithoutGeometry;
-
-export type GeoJsonPosition =
-  readonly [number, number] | readonly [number, number, number];
 
 export type RailwayGeometry =
   | Readonly<{

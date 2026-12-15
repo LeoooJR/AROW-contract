@@ -10,14 +10,14 @@ and JavaScript's maximum safe integer. For a repeated numerical identity, the
 first occurrence in source order supplies the retained label and coordinates.
 The report records both rows of each collision and every unsupported PK.
 
-| Concept | Canonical value | SQLite fields |
-| --- | --- | --- |
-| Railway | Six-digit line code, including leading zeroes | `code_ligne` |
-| Section | Line code and positive rank, such as `001000:1` | `code_ligne`, `rg_troncon` |
-| Recorded milestone | Section and non-negative metre position, such as `001000:1:52` | Section key, `position_m` |
-| PK label | Original source spelling, such as `000+052` | `label` |
-| Position | WGS84 decimal degrees | `latitude`, `longitude` |
-| Infrastructure metadata | Optional GAIA ID and railway type for a section with geometry | `idgaia`, `type_ligne`, `has_geometry` |
+| Concept                 | Canonical value                                                | SQLite fields                          |
+| ----------------------- | -------------------------------------------------------------- | -------------------------------------- |
+| Railway                 | Six-digit line code, including leading zeroes                  | `code_ligne`                           |
+| Section                 | Line code and positive rank, such as `001000:1`                | `code_ligne`, `rg_troncon`             |
+| Recorded milestone      | Section and non-negative metre position, such as `001000:1:52` | Section key, `position_m`              |
+| PK label                | Original source spelling, such as `000+052`                    | `label`                                |
+| Position                | WGS84 decimal degrees                                          | `latitude`, `longitude`                |
+| Infrastructure metadata | Optional GAIA ID and railway type for a section with geometry  | `idgaia`, `type_ligne`, `has_geometry` |
 
 A six-digit line code groups one or more ranked sections. `railway_sections`
 includes geometry-only sections and sections discovered through recorded
@@ -80,3 +80,30 @@ coordinate. Keep saved coordinates available during that decision and run
 Desktop's proximity checks against the canonical geometry before switching its
 lookup. The audit compares identities and coordinates and leaves the legacy
 database read-only.
+
+## Use the functional API
+
+Use `@arow/contract/reference/repository` for catalogue reads, exact point
+lookup, bounds, neighbours, and visible points. Supply an async SQLite
+adapter with `getFirstAsync(sql, ...parameters)` returning a raw row or
+`null`, and `getAllAsync(sql, ...parameters)` returning raw rows. The
+library binds the query parameters and validates the results. Choose
+visibility classes from `@arow/contract/reference/milestone-visibility-class`
+for your map's density policy.
+
+Catalogue assembly preserves first-seen line order. To use Mobile's French
+catalogue order, pass the results through `sortRailwaysByName` from
+`@arow/contract/reference/railway-search`. The same module exports an opt-in
+code sort and name or code-prefix search.
+
+Use `@arow/contract/domain/milestone-input` to parse a pasted PK, sanitize
+fields, classify a candidate against a section's range, or compute a
+kilometre step. A ready candidate is suitable for exact lookup. The library
+returns the bounds for an out-of-range value so callers can render their
+own feedback.
+
+The `@arow/contract/geography/*` exports cover angle and longitude
+normalization, viewport bounds, GeoJSON positions, and display formatting.
+The formatters preserve Mobile's five decimals, west-label choice, and
+French accuracy text. Use `@arow/contract/reference/feature-decoding` for
+milestone and section identities from rendered GeoJSON features.

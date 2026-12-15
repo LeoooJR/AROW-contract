@@ -1,9 +1,9 @@
 import {
   requireCanonicalLineCode,
-  requireCoordinate,
   requireNonEmptyString,
   requirePositiveInteger,
 } from "./geometry-validation.ts";
+import { geoJsonPositionIssue } from "../geography/geojson-position.ts";
 import { RailwaySectionId } from "../domain/railway-section-id.ts";
 import { isRecord } from "../value-validation.ts";
 import type {
@@ -42,17 +42,17 @@ function requirePosition(
   value: unknown,
   context: string,
 ): asserts value is GeoJsonPosition {
-  if (!Array.isArray(value) || (value.length !== 2 && value.length !== 3)) {
-    throw new Error(`${context} must be a GeoJSON position`);
-  }
-
-  requireCoordinate(value[0], -180, 180, `${context} longitude`);
-  requireCoordinate(value[1], -90, 90, `${context} latitude`);
-  if (
-    value.length === 3 &&
-    (typeof value[2] !== "number" || !Number.isFinite(value[2]))
-  ) {
-    throw new Error(`${context} altitude must be finite`);
+  const issue = geoJsonPositionIssue(value);
+  switch (issue) {
+    case "position":
+      throw new Error(`${context} must be a GeoJSON position`);
+    case "longitude":
+    case "latitude":
+      throw new Error(`${context} ${issue} is outside its geographic range`);
+    case "altitude":
+      throw new Error(`${context} altitude must be finite`);
+    case undefined:
+      return;
   }
 }
 
