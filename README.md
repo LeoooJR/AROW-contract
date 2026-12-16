@@ -1,11 +1,12 @@
 # AROW-contract
 
-The shared railway reference and device exchange contract for
-[AROW Desktop](https://github.com/LeoooJR/AROW) and
-[AROW Mobile](https://github.com/LeoooJR/AROW-mobile).
+AROW-contract defines the railway identities and reference data used by AROW
+Desktop and Mobile. The apps consume the same reference through Python and
+TypeScript packages. This repository also defines the planned device exchange.
 
-- [Railway reference and app adoption](docs/reference-data.md)
-- [Desktop and Mobile exchange v1.0](docs/protocol-v1.md)
+- [Look up railway identities, import rules, and package APIs](docs/reference-data.md).
+- [Update the reference in Mobile or Desktop](docs/reference-data.md#adopt-a-reference-release).
+- [Implement or change the Desktop–Mobile exchange](docs/protocol-v1.md).
 
 ## Build and verify
 
@@ -49,11 +50,8 @@ unpublished.
 | [schemas](schemas) and [fixtures](fixtures) | Portable railway and exchange contracts and conformance examples    |
 
 `npm pack` builds an installable TypeScript archive with the domain,
-reference, schemas, and fixtures available through package exports. Mobile
-installs this archive through its npm lockfile. Its asset commands use the
-Node-only exports under `@arow/contract/node/`. Desktop installs the Python
-wheel through its uv lockfile and ships the canonical reference bundle. Live
-exchange remains future work.
+reference, schemas, and fixtures available through package exports. Asset
+preparation and validation use the Node-only exports under `@arow/contract/node/`.
 
 ## Python wheel and parity
 

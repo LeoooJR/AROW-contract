@@ -1,6 +1,6 @@
 # Desktop and Mobile exchange v1.0
 
-This is the pre-integration wire contract. The
+Desktop and Mobile have yet to implement live exchange. The
 [exchange schema](../schemas/exchange-v1.schema.json) defines the envelope and
 message payloads. Register the [railway schema](../schemas/railway-v1.schema.json)
 by its `$id` before compiling the exchange schema. Both schemas use JSON Schema
@@ -108,3 +108,12 @@ Validate decoded payloads and the relevant session, direction, and lifecycle
 at the endpoints. Avoid logging credentials, hardware identifiers, or precise
 locations. The wire schemas validate individual JSON objects. The rules above
 also govern relationships between messages and execution over time.
+
+## Changing the contract
+
+If a message, field, lifecycle value, capability, or error code changes, assess
+compatibility for both peers and update the schema and fixtures here. When
+integrating the change, test both sender and receiver, including malformed
+messages, duplicate or stale revisions, reconnects, timeouts, and unsupported
+versions as applicable. Plan the rollout or negotiate support before sending
+messages the other peer may not understand.
