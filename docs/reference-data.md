@@ -94,15 +94,48 @@ includes its original output filename.
 
 ## Adopt a reference release
 
-Pin both apps to the same contract commit and reference revision. For new
-source bytes, update the source pins and expected summary and increment the
-data revision. For a breaking SQLite layout change, increment the schema
-version and update both consumers. The wire protocol has its own version.
+### Build the release
 
-- **Mobile** installs the `@arow/contract` archive and bundles the generated
-  SQLite and line GeoJSON. Follow the [Mobile packaging procedure](https://github.com/LeoooJR/AROW-mobile/blob/main/vendor/README.md).
-- **Desktop** installs the `arow-contract` wheel and ships the reference
-  bundle. Follow the [Desktop update procedure](https://github.com/LeoooJR/AROW/blob/dev/src/core/geo/statics/README.md).
+1. Version the npm archive and Python wheel together. For new source bytes,
+   update the source pins and expected summary and increment the data revision.
+   For a breaking SQLite layout change, increment the schema version. Keep
+   both reference versions and Mobile's device database filename for a
+   package-only release with identical generated assets. The wire protocol
+   has its own version.
+2. From the same committed release revision, run `npm pack` and build the
+   Python wheel and reference bundle. Run the contract and parity checks. See
+   [Build and verify](../README.md#build-and-verify) and
+   [Python wheel and parity](../README.md#python-wheel-and-parity).
+3. Use that contract commit and reference revision for both consumers. Read
+   each checkout's `AGENTS.md` before editing it. Adapt callers that use a changed
+   public API and record the results for each app.
+
+### Adopt in Mobile
+
+1. In `../AROW-mobile`, replace the archive in `vendor/` and update its
+   `file:` pin in `package.json` and the matching entry in `package-lock.json`.
+   Update `vendor/README.md` with the archive name, contract revision, and
+   SHA-256 digests of the source tree and archive.
+2. Run `npm ci` in a clean checkout, then run `npm run database:setup` and
+   `npm run database:check` with the newly installed package.
+3. Run the affected tests and `npm run test:eas-archive` to verify the EAS
+   post-install hook. Apply Mobile's `docs/agents/validation.md` to any
+   affected runtime behavior.
+
+For the source tree digest, hash the sorted Git-tracked paths in the release
+revision. For each file feed its path, a null byte, its lowercase SHA-256
+digest in hexadecimal, and a newline into the aggregate SHA-256.
+
+### Adopt in Desktop
+
+1. In `../AROW`, replace the wheel in `vendor/` and update its path in
+   `pyproject.toml` and the matching entry in `uv.lock`. Install the generated
+   bundle under `src/core/geo/statics/reference-v<schema>-r<data>/`. Update
+   `src/core/geo/statics/README.md` with the contract revision, versions, wheel
+   SHA-256, and bundle manifest SHA-256.
+2. Run `uv sync --locked --dev` in a clean Desktop checkout. Verify the
+   bundle and run the affected reference, CLI, and map tests. Use `MockAdb`
+   for GUI checks.
 
 ## Use the functional API
 
