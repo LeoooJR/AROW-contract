@@ -2,10 +2,12 @@
 
 ## Update downstream consumers
 
-For every contract change, check how it affects AROW-mobile in the sibling
-`../AROW-mobile` checkout. Read that checkout's `AGENTS.md` before editing it.
-AROW-mobile is the only downstream consumer covered here. AROW Desktop adoption
-is deferred.
+For every contract change, check the impact on the sibling consumers
+`../AROW-mobile` and `../AROW` (Desktop). Read each checkout's `AGENTS.md`
+before editing it. Build affected release artifacts from the same committed
+revision.
+
+### Mobile
 
 1. If the change affects the package, its runtime behavior, or the reference
    assets, run the contract tests and version the package. Run `npm pack` from
@@ -19,9 +21,17 @@ is deferred.
    post-install hook. Apply Mobile's validation guide to any runtime behavior
    affected by the change.
 
-Include the downstream result when reporting the contract change. If a change
-has no downstream effect, state why. If the Mobile checkout or a required check
-is unavailable, name the pending update or check.
+### Desktop
+
+1. If the change affects the Python package or reference bundle, build the
+   wheel and update Desktop's vendored wheel, `pyproject.toml`, `uv.lock`,
+   bundle, and provenance together. Keep the existing schema and dataset
+   revision when the generated assets match.
+2. Run `uv sync --locked --dev` in a clean Desktop checkout. Verify the
+   bundle and affected CLI and map tests. Use MockAdb for GUI checks.
+
+Report the result for each consumer. If a change has no downstream effect,
+say why. If a checkout or check is unavailable, name the pending work.
 
 ## Keep both implementations aligned
 

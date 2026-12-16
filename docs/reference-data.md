@@ -66,31 +66,17 @@ Mobile. The contract handles domains and assets without Expo dependencies.
 
 ## Adopt on Desktop
 
-Use Python's standard SQLite driver to read the same schema with parameterized
-queries. Resolve the exact line/rank/position tuple. Convert the normalized
-GeoJSON geometry to Desktop's preferred map representation. Look up GAIA
-where a legacy selection provides it. Desktop's Pandera schema for raw
-SNCF geometry expects extra source columns, so its adapter must adopt the
-five-property canonical schema. Stations and the existing geometric proximity
-check are Desktop concerns.
+Install the pinned `arow-contract` wheel with `uv sync --locked`. Desktop
+vendors the wheel and the four reference bundle files together. Its asset
+check verifies the manifest hashes and calls
+`arow_contract.snapshot.validate_reference_bundle` on the SQLite and GeoJSON
+pair. Use `RailwayReferenceRepository` for read-only access.
 
-Desktop's legacy `pk.sqlite` uses integer kilometre as part of a primary key.
-For an old selection, resolve the legacy row with its saved line and
-kilometre, then parse the row's actual PK label. For example, line `984000`
-section 1 has legacy `km = 1` with label `1+100`, which maps to `1100` metres.
-Avoid multiplying the legacy key by 1,000. For native integer-kilometre
-searches after adoption, define the desired filtering in Desktop and keep
-precise PK identity in saved selections.
-
-The compatibility audit against Desktop revision `ce00c4c` found 36,812
-legacy rows. Every row matched a canonical point by PK, with identical labels.
-One row had a fractional-kilometre label. For 229 matches, at least one
-coordinate differed by more than `1e-10` degrees. A Desktop migration must
-make an explicit choice when a saved target differs from the canonical
-coordinate. Keep saved coordinates available during that decision and run
-Desktop's proximity checks against the canonical geometry before switching its
-lookup. The audit compares identities and coordinates and leaves the legacy
-database read-only.
+The CLI and saved simulation targets resolve the exact line code, section
+rank, and position in metres. The recorded coordinates are authoritative.
+Sections without geometry can still have recorded PKs. Desktop draws canonical
+GeoJSON and selects markers from the whole-kilometre visibility class.
+Existing kilometre-only saved targets reopen with the position unset.
 
 ## Use the functional API
 

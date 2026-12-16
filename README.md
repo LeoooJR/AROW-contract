@@ -31,7 +31,7 @@ can generate the same bundle offline.
 
 ```sh
 npm run reference:build -- artifacts/offline ../AROW/src/core/geo/statics
-python3 scripts/check-reference.py artifacts/offline --legacy-desktop ../AROW/src/core/geo/statics/pk.sqlite
+python3 scripts/check-reference.py artifacts/offline
 ```
 
 The checker finds `001000:1:52` with label `000+052` and can audit the
@@ -51,8 +51,9 @@ unpublished.
 `npm pack` builds an installable TypeScript archive with the domain,
 reference, schemas, and fixtures available through package exports. Mobile
 installs this archive through its npm lockfile. Its asset commands use the
-Node-only exports under `@arow/contract/node/`. Desktop integration and
-live exchange remain future work.
+Node-only exports under `@arow/contract/node/`. Desktop installs the Python
+wheel through its uv lockfile and ships the canonical reference bundle. Live
+exchange remains future work.
 
 ## Python wheel and parity
 
