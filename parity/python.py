@@ -114,6 +114,8 @@ def _wire(validator, value):
 
 
 def main():
+    sys.stdin.reconfigure(encoding="utf-8")
+    sys.stdout.reconfigure(encoding="utf-8")
     request = json.load(
         sys.stdin,
         object_hook=lambda value: -0.0 if value == {"$number": "-0"} else value,
