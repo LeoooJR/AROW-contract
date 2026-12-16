@@ -1,0 +1,35 @@
+name: Contract conformance
+
+on: [push, pull_request]
+
+jobs:
+  parity:
+    strategy:
+      matrix:
+        os: [macos-latest, ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.18.0"
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: npm ci
+      - run: npm run check:resources
+      - run: python -m pip wheel --no-deps --wheel-dir artifacts/wheel ./python
+      - shell: bash
+        run: python -m pip install artifacts/wheel/arow_contract-*.whl
+      - run: python parity/wheel-smoke.py
+      - run: npm test
+      - run: node parity/check.mjs
+        env:
+          AROW_PYTHON: python
+      - if: runner.os == 'Linux'
+        run: npm run reference:build -- artifacts/pinned
+      - if: runner.os == 'Linux'
+        run: node parity/check.mjs artifacts/pinned
+        env:
+          AROW_PYTHON: python

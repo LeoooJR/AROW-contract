@@ -41,12 +41,12 @@ unpublished.
 
 ## Repository layout
 
-| Path | Owns |
-| --- | --- |
-| [src/domain](src/domain) | Railway, section and milestone identities and invariant checks |
-| [src/reference](src/reference) | SQLite schema, queries, record validation and GeoJSON |
-| [src/preparation](src/preparation) | Pinned SNCF import, duplicate audit, and verified bundle generation |
-| [schemas](schemas) and [fixtures](fixtures) | Portable railway and exchange contracts and conformance examples |
+| Path                                        | Owns                                                                |
+| ------------------------------------------- | ------------------------------------------------------------------- |
+| [src/domain](src/domain)                    | Railway, section and milestone identities and invariant checks      |
+| [src/reference](src/reference)              | SQLite schema, queries, record validation and GeoJSON               |
+| [src/preparation](src/preparation)          | Pinned SNCF import, duplicate audit, and verified bundle generation |
+| [schemas](schemas) and [fixtures](fixtures) | Portable railway and exchange contracts and conformance examples    |
 
 `npm pack` builds an installable TypeScript archive with the domain,
 reference, schemas, and fixtures available through package exports. Mobile
@@ -54,5 +54,33 @@ installs this archive through its npm lockfile. Its asset commands use the
 Node-only exports under `@arow/contract/node/`. Desktop integration and
 live exchange remain future work.
 
-Python consumers can use the generated SQLite and GeoJSON bundle plus the
-JSON schemas without a JavaScript runtime.
+## Python wheel and parity
+
+Build the Python 3.12+ wheel with `python -m pip wheel --no-deps --wheel-dir
+artifacts/wheel ./python`. Install the wheel with pip or uv. Open the generated
+SQLite file with the Python API.
+
+```python
+from arow_contract.domain import MilestoneId, RailwaySectionId
+from arow_contract.reference import RailwayReferenceRepository
+
+section = RailwaySectionId("893000", 1)
+with RailwayReferenceRepository("artifacts/pinned/railway_reference.sqlite") as db:
+    milestone = db.find_milestone(MilestoneId(section, 509_000))
+```
+
+Use `arow_contract.snapshot.validate_reference_bundle(path)` to check the SQLite
+and GeoJSON pair in a bundle directory. The wheel contains the schema and query
+resources. The TypeScript importer supplies the separately distributed reference
+bundle.
+
+With the wheel installed, run `npm run test:parity -- artifacts/pinned`.
+Set `AROW_PYTHON` to the interpreter that has the wheel if it differs from
+`python3` on macOS and Linux or `python` on Windows. The check compares both
+implementations against expected fixtures and generated inputs. With the bundle
+path it also compares the reference catalogue and railway lookups.
+
+Run `node scripts/sync-python-resources.mjs` after changing shared definitions.
+The Unicode 17.0 tables come from the [Unicode Character Database](https://www.unicode.org/Public/17.0.0/ucd/UnicodeData.txt).
+The table generator records the input checksum, and both packages include the
+Unicode data license.

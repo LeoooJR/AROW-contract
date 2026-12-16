@@ -5,6 +5,20 @@ import {
   RAILWAY_SECTIONS_TABLE,
 } from "../../reference/schema.ts";
 
+export const FIND_INVALID_RECORDED_ENDPOINTS = `
+    SELECT section.code_ligne, section.rg_troncon
+    FROM railway_sections AS section
+    LEFT JOIN (
+      SELECT code_ligne, rg_troncon, MIN(position_m) AS first, MAX(position_m) AS last
+      FROM kilometric_points GROUP BY code_ligne, rg_troncon
+    ) AS recorded USING (code_ligne, rg_troncon)
+    WHERE section.first_recorded_position_m IS NOT recorded.first
+       OR section.last_recorded_position_m IS NOT recorded.last
+    LIMIT 1
+  `;
+export const SELECT_TABLE_DDL =
+  "SELECT sql FROM sqlite_schema WHERE type = 'table' AND name = ?";
+
 export function validateSectionEndpoints(database: DatabaseSync): void {
   // PRAGMA foreign_key_list does not expose whether a constraint is deferred.
   const normalize = (sql: string) =>
@@ -24,21 +38,7 @@ export function validateSectionEndpoints(database: DatabaseSync): void {
       );
     }
   }
-  const invalid = database
-    .prepare(
-      `
-    SELECT section.code_ligne, section.rg_troncon
-    FROM railway_sections AS section
-    LEFT JOIN (
-      SELECT code_ligne, rg_troncon, MIN(position_m) AS first, MAX(position_m) AS last
-      FROM kilometric_points GROUP BY code_ligne, rg_troncon
-    ) AS recorded USING (code_ligne, rg_troncon)
-    WHERE section.first_recorded_position_m IS NOT recorded.first
-       OR section.last_recorded_position_m IS NOT recorded.last
-    LIMIT 1
-  `,
-    )
-    .get();
+  const invalid = database.prepare(FIND_INVALID_RECORDED_ENDPOINTS).get();
   if (invalid !== undefined) {
     throw new Error(
       "Generated database contains invalid recorded section endpoints",

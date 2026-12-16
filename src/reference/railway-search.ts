@@ -1,17 +1,37 @@
 import type { Railway } from "../domain/railway.ts";
-import { normalizeSearchText } from "./search-text.ts";
+import {
+  compareCodePoints,
+  decomposedSearchText,
+  normalizeSearchText,
+} from "./search-text.ts";
 
-function compareRailwayNames(left: Railway, right: Railway): number {
-  return left.name.localeCompare(right.name, "fr");
+function railwayName(railway: Railway) {
+  return {
+    railway,
+    normalized: normalizeSearchText(railway.name),
+    decomposed: decomposedSearchText(railway.name),
+  };
+}
+
+type RailwayName = ReturnType<typeof railwayName>;
+
+function compareRailwayNames(left: RailwayName, right: RailwayName): number {
+  return (
+    compareCodePoints(left.normalized, right.normalized) ||
+    compareCodePoints(left.decomposed, right.decomposed)
+  );
 }
 
 export function sortRailwaysByName(railways: readonly Railway[]): Railway[] {
-  return [...railways].sort(compareRailwayNames);
+  return railways
+    .map(railwayName)
+    .sort(compareRailwayNames)
+    .map(({ railway }) => railway);
 }
 
 export function sortRailwaysByCode(railways: readonly Railway[]): Railway[] {
   return [...railways].sort((left, right) =>
-    left.code.localeCompare(right.code),
+    compareCodePoints(left.code, right.code),
   );
 }
 
@@ -27,8 +47,7 @@ export function isRailwayQueryReady(query: string): boolean {
   return isNormalizedQueryReady(normalizeSearchText(query));
 }
 
-interface RailwayNameMatch {
-  readonly railway: Railway;
+interface RailwayNameMatch extends RailwayName {
   readonly startsWithQuery: boolean;
 }
 
@@ -37,7 +56,7 @@ function compareNameMatches(
   right: RailwayNameMatch,
 ): number {
   if (left.startsWithQuery === right.startsWithQuery) {
-    return compareRailwayNames(left.railway, right.railway);
+    return compareRailwayNames(left, right);
   }
   return left.startsWithQuery ? -1 : 1;
 }
@@ -48,11 +67,11 @@ function findNameMatches(
 ): RailwayNameMatch[] {
   const matches: RailwayNameMatch[] = [];
   for (const railway of railways) {
-    const normalizedName = normalizeSearchText(railway.name);
-    if (normalizedName.includes(normalizedQuery)) {
+    const name = railwayName(railway);
+    if (name.normalized.includes(normalizedQuery)) {
       matches.push({
-        railway,
-        startsWithQuery: normalizedName.startsWith(normalizedQuery),
+        ...name,
+        startsWithQuery: name.normalized.startsWith(normalizedQuery),
       });
     }
   }

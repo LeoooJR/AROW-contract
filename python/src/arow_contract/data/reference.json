@@ -1,0 +1,73 @@
+{
+  "version": {
+    "DATABASE_DATA_REVISION": 2,
+    "DATABASE_SCHEMA_VERSION": 5,
+    "RAILWAY_REFERENCE_DATABASE_NAME": "railway_reference_v5_r2.sqlite"
+  },
+  "snapshot": {
+    "duplicateMilestoneCount": 908,
+    "fallbackSectionCount": 13,
+    "geometryCount": 1043,
+    "geometryWithoutMilestoneCount": 3,
+    "milestoneCount": 371734,
+    "railwaySectionCount": 1056,
+    "skippedMilestoneCount": 181
+  },
+  "classes": {
+    "1": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "100": [
+      0,
+      1,
+      2
+    ],
+    "500": [
+      0,
+      1
+    ],
+    "1000": [
+      0
+    ]
+  },
+  "pointIndexColumns": [
+    "visibility_class",
+    "longitude",
+    "latitude",
+    "code_ligne",
+    "rg_troncon",
+    "position_m"
+  ],
+  "tableSql": {
+    "railway_sections": "\n  CREATE TABLE railway_sections (\n    code_ligne TEXT NOT NULL\n      CHECK (length(code_ligne) = 6 AND code_ligne NOT GLOB '*[^0-9]*'),\n    rg_troncon INTEGER NOT NULL CHECK (rg_troncon > 0),\n    idgaia TEXT,\n    lib_ligne TEXT NOT NULL CHECK (length(lib_ligne) > 0),\n    type_ligne TEXT,\n    first_recorded_position_m INTEGER,\n    last_recorded_position_m INTEGER,\n    has_geometry INTEGER NOT NULL CHECK (has_geometry IN (0, 1)),\n    milestone_count INTEGER NOT NULL CHECK (milestone_count >= 0),\n    CHECK (has_geometry = 0 OR (idgaia IS NOT NULL AND type_ligne IS NOT NULL)),\n    CHECK ((milestone_count = 0 AND first_recorded_position_m IS NULL AND last_recorded_position_m IS NULL) OR (milestone_count > 0 AND first_recorded_position_m IS NOT NULL AND last_recorded_position_m IS NOT NULL AND first_recorded_position_m >= 0 AND first_recorded_position_m <= last_recorded_position_m)),\n    CHECK (milestone_count != 1 OR first_recorded_position_m = last_recorded_position_m),\n    PRIMARY KEY (code_ligne, rg_troncon),\n    FOREIGN KEY (code_ligne, rg_troncon, first_recorded_position_m)\n      REFERENCES kilometric_points(code_ligne, rg_troncon, position_m) DEFERRABLE INITIALLY DEFERRED,\n    FOREIGN KEY (code_ligne, rg_troncon, last_recorded_position_m)\n      REFERENCES kilometric_points(code_ligne, rg_troncon, position_m) DEFERRABLE INITIALLY DEFERRED\n  ) STRICT, WITHOUT ROWID;\n",
+    "kilometric_points": "\n  CREATE TABLE kilometric_points (\n    code_ligne TEXT NOT NULL\n      CHECK (length(code_ligne) = 6 AND code_ligne NOT GLOB '*[^0-9]*'),\n    rg_troncon INTEGER NOT NULL CHECK (rg_troncon > 0),\n    position_m INTEGER NOT NULL CHECK (position_m >= 0),\n    label TEXT NOT NULL CHECK (length(label) > 0),\n    latitude REAL NOT NULL CHECK (latitude BETWEEN -90 AND 90),\n    longitude REAL NOT NULL CHECK (longitude BETWEEN -180 AND 180),\n    position_in_section INTEGER NOT NULL CHECK (position_in_section > 0),\n    visibility_class INTEGER NOT NULL CHECK (visibility_class BETWEEN 0 AND 3),\n    CHECK (\n      instr(label, '+') > 1 AND\n      length(label) - instr(label, '+') = 3 AND\n      substr(label, 1, instr(label, '+') - 1) NOT GLOB '*[^0-9]*' AND\n      substr(label, instr(label, '+') + 1) NOT GLOB '*[^0-9]*' AND\n      CAST(substr(label, 1, instr(label, '+') - 1) AS INTEGER) = position_m / 1000 AND\n      CAST(substr(label, instr(label, '+') + 1) AS INTEGER) = position_m % 1000\n    ),\n    PRIMARY KEY (code_ligne, rg_troncon, position_m),\n    FOREIGN KEY (code_ligne, rg_troncon)\n      REFERENCES railway_sections(code_ligne, rg_troncon)\n  ) STRICT, WITHOUT ROWID;\n"
+  },
+  "sql": {
+    "FIND_CURRENT_MILESTONE_QUERY": "\n  SELECT\n    current.code_ligne, current.rg_troncon, current.position_m, current.label, current.latitude, current.longitude, current.position_in_section, current.visibility_class,\n    section.milestone_count AS total\n  FROM kilometric_points AS current\n  INNER JOIN railway_sections AS section\n    ON section.code_ligne = current.code_ligne\n    AND section.rg_troncon = current.rg_troncon\n  WHERE current.code_ligne = ? AND current.rg_troncon = ? AND current.position_m = ?\n  LIMIT 1\n",
+    "FIND_MILESTONE_QUERY": "\n  SELECT code_ligne, rg_troncon, position_m, label, latitude, longitude, position_in_section, visibility_class\n  FROM kilometric_points\n  WHERE code_ligne = ? AND rg_troncon = ? AND position_m = ?\n  LIMIT 1\n",
+    "FIND_NEXT_MILESTONE_QUERY": "\n  SELECT code_ligne, rg_troncon, position_m, label, latitude, longitude, position_in_section, visibility_class FROM kilometric_points\n  WHERE code_ligne = ? AND rg_troncon = ? AND position_m > ?\n  ORDER BY position_m ASC LIMIT 1\n",
+    "FIND_PREVIOUS_MILESTONE_QUERY": "\n  SELECT code_ligne, rg_troncon, position_m, label, latitude, longitude, position_in_section, visibility_class FROM kilometric_points\n  WHERE code_ligne = ? AND rg_troncon = ? AND position_m < ?\n  ORDER BY position_m DESC LIMIT 1\n",
+    "FIND_RAILWAY_MILESTONE_BOUNDS_QUERY": "\n  SELECT point.code_ligne, point.rg_troncon, point.position_m, point.label, point.latitude, point.longitude, point.position_in_section, point.visibility_class\n  FROM railway_sections AS section\n  INNER JOIN kilometric_points AS point\n    ON point.code_ligne = section.code_ligne\n    AND point.rg_troncon = section.rg_troncon\n    AND point.position_m IN (section.first_recorded_position_m, section.last_recorded_position_m)\n  WHERE section.code_ligne = ? AND section.rg_troncon = ?\n  ORDER BY point.position_m ASC\n",
+    "LOAD_SEARCHABLE_RAILWAYS_QUERY": "\n  SELECT\n    railway.code_ligne, railway.lib_ligne, railway.rg_troncon, railway.has_geometry, railway.idgaia, railway.type_ligne, railway.first_recorded_position_m, railway.last_recorded_position_m, railway.milestone_count,\n    railway.first_recorded_position_m AS minimum_position_m,\n    minimum_point.label AS minimum_label,\n    railway.last_recorded_position_m AS maximum_position_m,\n    maximum_point.label AS maximum_label\n  FROM railway_sections AS railway\n  INNER JOIN kilometric_points AS minimum_point\n    ON minimum_point.code_ligne = railway.code_ligne\n    AND minimum_point.rg_troncon = railway.rg_troncon\n    AND minimum_point.position_m = railway.first_recorded_position_m\n  INNER JOIN kilometric_points AS maximum_point\n    ON maximum_point.code_ligne = railway.code_ligne\n    AND maximum_point.rg_troncon = railway.rg_troncon\n    AND maximum_point.position_m = railway.last_recorded_position_m\n  ORDER BY railway.lib_ligne, railway.code_ligne, railway.rg_troncon\n",
+    "CHECK_DATABASE_INTEGRITY": "PRAGMA integrity_check",
+    "CHECK_FOREIGN_KEYS": "PRAGMA foreign_key_check",
+    "CHECK_SCHEMA_VERSION": "PRAGMA user_version",
+    "FIND_CONFLICTING_LINE_NAMES": "\n  SELECT code_ligne FROM railway_sections\n  WHERE milestone_count > 0\n  GROUP BY code_ligne HAVING COUNT(DISTINCT lib_ligne) > 1\n  LIMIT 1\n",
+    "FIND_INVALID_MILESTONE_ORDINAL": "\n  WITH ordered AS (\n    SELECT position_in_section,\n      ROW_NUMBER() OVER (\n        PARTITION BY code_ligne, rg_troncon ORDER BY position_m\n      ) AS expected_position\n    FROM kilometric_points\n  )\n  SELECT position_in_section FROM ordered\n  WHERE position_in_section != expected_position LIMIT 1\n",
+    "FIND_INVALID_SECTION_COUNT": "\n  SELECT section.code_ligne, section.rg_troncon\n  FROM railway_sections AS section\n  LEFT JOIN (\n    SELECT code_ligne, rg_troncon, COUNT(*) AS actual_count\n    FROM kilometric_points GROUP BY code_ligne, rg_troncon\n  ) AS recorded USING (code_ligne, rg_troncon)\n  WHERE section.milestone_count != COALESCE(recorded.actual_count, 0)\n  LIMIT 1\n",
+    "SELECT_DATABASE_COUNTS": "\n  SELECT\n    (SELECT COUNT(*) FROM railway_sections) AS railway_section_count,\n    (SELECT COUNT(*) FROM railway_sections WHERE has_geometry = 1) AS geometry_count,\n    (SELECT COUNT(*) FROM railway_sections WHERE has_geometry = 0) AS fallback_section_count,\n    (SELECT COUNT(*)\n       FROM railway_sections AS railway\n      WHERE railway.has_geometry = 1\n        AND NOT EXISTS (\n          SELECT 1\n            FROM kilometric_points AS point\n           WHERE point.code_ligne = railway.code_ligne\n             AND point.rg_troncon = railway.rg_troncon\n        )) AS geometry_without_milestone_count,\n    (SELECT COUNT(*) FROM kilometric_points) AS milestone_count\n",
+    "SELECT_GEOMETRIC_SECTIONS": "\n  SELECT code_ligne, rg_troncon, idgaia, lib_ligne, type_ligne\n  FROM railway_sections\n  WHERE has_geometry = 1\n",
+    "FIND_INVALID_POINT_VISIBILITY": "\n    SELECT code_ligne, rg_troncon, position_m FROM kilometric_points\n    WHERE visibility_class != CASE\n      WHEN position_m % 1000 = 0 THEN 0\n      WHEN position_m % 500 = 0 THEN 1\n      WHEN position_m % 100 = 0 THEN 2\n      ELSE 3 END\n    LIMIT 1\n  ",
+    "POINT_DISPLAY_INDEX_INFO": "PRAGMA index_xinfo(kilometric_points_display_idx)",
+    "POINT_DISPLAY_INDEX_LIST": "PRAGMA index_list(kilometric_points)",
+    "FIND_INVALID_RECORDED_ENDPOINTS": "\n    SELECT section.code_ligne, section.rg_troncon\n    FROM railway_sections AS section\n    LEFT JOIN (\n      SELECT code_ligne, rg_troncon, MIN(position_m) AS first, MAX(position_m) AS last\n      FROM kilometric_points GROUP BY code_ligne, rg_troncon\n    ) AS recorded USING (code_ligne, rg_troncon)\n    WHERE section.first_recorded_position_m IS NOT recorded.first\n       OR section.last_recorded_position_m IS NOT recorded.last\n    LIMIT 1\n  ",
+    "SELECT_TABLE_DDL": "SELECT sql FROM sqlite_schema WHERE type = 'table' AND name = ?",
+    "visible": {
+      "ordinary": "\n  SELECT code_ligne, rg_troncon, position_m, label, latitude, longitude, position_in_section, visibility_class FROM kilometric_points\n  WHERE latitude BETWEEN ? AND ? AND longitude BETWEEN ? AND ?\n    AND visibility_class IN ()\n  ORDER BY code_ligne, rg_troncon, position_m\n",
+      "wrapped": "\n  SELECT code_ligne, rg_troncon, position_m, label, latitude, longitude, position_in_section, visibility_class FROM kilometric_points\n  WHERE latitude BETWEEN ? AND ? AND (longitude >= ? OR longitude <= ?)\n    AND visibility_class IN ()\n  ORDER BY code_ligne, rg_troncon, position_m\n"
+    }
+  }
+}

@@ -3,3 +3,8 @@
 /artifacts/
 __pycache__/
 /dist-cjs/
+
+/python/build/
+/python/dist/
+/python/src/*.egg-info/
+/.ruff_cache/

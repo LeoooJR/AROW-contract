@@ -22,3 +22,15 @@ is deferred.
 Include the downstream result when reporting the contract change. If a change
 has no downstream effect, state why. If the Mobile checkout or a required check
 is unavailable, name the pending update or check.
+
+## Keep both implementations aligned
+
+Change shared application behavior in TypeScript and Python together. Add or
+update the expected fixtures and the operation inventory when the behavior or
+API changes. Both implementations must pass the same fixtures and differential
+checks before release. Run `npm run check:resources` to verify the packaged SQL,
+schemas, snapshot metadata, and Unicode tables. Use the existing TypeScript
+importer for reference generation.
+
+Version the wheel and npm archive together. See [Build and verify](README.md#build-and-verify)
+for the wheel and parity commands.
