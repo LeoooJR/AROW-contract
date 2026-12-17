@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { each } from "../cases.ts";
 
-import { createGeographicCoordinates } from "../../src/geographic-coordinates.ts";
+import { createGeographicCoordinates } from "../../src/typescript/geographic-coordinates.ts";
 
 each([
   [-90, -180],

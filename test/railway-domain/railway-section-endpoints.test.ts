@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test, describe } from "node:test";
 import { each } from "../cases.ts";
 
-import { areValidRecordedSectionEndpoints } from "../../src/domain/railway-section-endpoints.ts";
+import { areValidRecordedSectionEndpoints } from "../../src/typescript/domain/railway-section-endpoints.ts";
 
 describe("recorded section endpoints", () => {
   each([

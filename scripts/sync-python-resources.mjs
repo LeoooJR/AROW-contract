@@ -1,18 +1,18 @@
 import { readFileSync, writeFileSync } from "node:fs";
-import * as reference from "../src/reference/queries.ts";
+import * as reference from "../src/typescript/reference/queries.ts";
 import * as validation from "../src/preparation/snapshot/queries.ts";
 import * as index from "../src/preparation/snapshot/point-display-metadata.ts";
 import * as endpoints from "../src/preparation/snapshot/section-endpoints.ts";
-import * as databaseVersion from "../src/reference/database-version.ts";
-import { MILESTONE_DISPLAY_CLASSES } from "../src/reference/milestone-visibility-class.ts";
+import * as databaseVersion from "../src/typescript/reference/database-version.ts";
+import { MILESTONE_DISPLAY_CLASSES } from "../src/typescript/reference/milestone-visibility-class.ts";
 import {
   createTableSql,
   KILOMETRIC_POINTS_TABLE,
   RAILWAY_SECTIONS_TABLE,
-} from "../src/reference/schema.ts";
+} from "../src/typescript/reference/schema.ts";
 import { EXPECTED_RAILWAY_SNAPSHOT } from "../src/preparation/snapshot/configuration.ts";
 
-const directory = new URL("../python/src/arow_contract/data/", import.meta.url);
+const directory = new URL("../src/python/arow_contract/data/", import.meta.url);
 const check = process.argv.includes("--check");
 function write(output, contents) {
   if (check) {
@@ -25,7 +25,7 @@ const unicode = JSON.parse(
   readFileSync(new URL("search-unicode.json", directory), "utf8"),
 );
 write(
-  new URL("../src/reference/search-unicode.generated.ts", import.meta.url),
+  new URL("../src/typescript/reference/search-unicode.generated.ts", import.meta.url),
   `// Generated from the packaged Unicode tables by scripts/sync-python-resources.mjs.
 export const unicode: {
   readonly version: string;
@@ -81,7 +81,7 @@ const version = JSON.parse(
   readFileSync(new URL("../package.json", import.meta.url), "utf8"),
 ).version;
 const python = readFileSync(
-  new URL("../python/pyproject.toml", import.meta.url),
+  new URL("../pyproject.toml", import.meta.url),
   "utf8",
 );
 if (python.match(/^version = "([^"]+)"$/m)?.[1] !== version) {

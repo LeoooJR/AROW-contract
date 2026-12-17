@@ -6,7 +6,7 @@ import {
   isKilometricPosition,
   isMilestoneLabelForPosition,
   parseMilestoneLabel,
-} from "../../src/domain/kilometric-position.ts";
+} from "../../src/typescript/domain/kilometric-position.ts";
 
 test("parses canonical milestone labels", () => {
   assert.deepEqual(parseMilestoneLabel("241+007"), {

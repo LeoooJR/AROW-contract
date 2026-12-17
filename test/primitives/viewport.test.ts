@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { each } from "../cases.ts";
 
-import type { GeographicBounds } from "../../src/geography/viewport.ts";
+import type { GeographicBounds } from "../../src/typescript/geography/viewport.ts";
 import {
   hasValidViewportBounds,
   normalizedViewportBounds,
-} from "../../src/geography/viewport.ts";
+} from "../../src/typescript/geography/viewport.ts";
 
 each<readonly [GeographicBounds, boolean]>([
   [[4, 45, 5, 46], true],

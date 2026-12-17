@@ -1,19 +1,19 @@
 import assert from "node:assert/strict";
 import { test, mock, describe } from "node:test";
 
-import { RailwaySectionId } from "../../src/domain/railway-section-id.ts";
-import { MilestoneId } from "../../src/domain/milestone-id.ts";
-import { Milestone } from "../../src/domain/milestone.ts";
+import { RailwaySectionId } from "../../src/typescript/domain/railway-section-id.ts";
+import { MilestoneId } from "../../src/typescript/domain/milestone-id.ts";
+import { Milestone } from "../../src/typescript/domain/milestone.ts";
 
 import {
   findMilestone,
   findVisibleMilestones,
   loadSearchableRailways,
-} from "../../src/reference/repository.ts";
+} from "../../src/typescript/reference/repository.ts";
 import {
   FIND_MILESTONE_QUERY,
   LOAD_SEARCHABLE_RAILWAYS_QUERY,
-} from "../../src/reference/queries.ts";
+} from "../../src/typescript/reference/queries.ts";
 
 const MILESTONE_RECORD = {
   code_ligne: "893000",

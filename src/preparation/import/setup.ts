@@ -16,11 +16,11 @@ import { EXPECTED_RAILWAY_SNAPSHOT } from "../snapshot/configuration.ts";
 import {
   DATABASE_DATA_REVISION,
   DATABASE_SCHEMA_VERSION,
-} from "../../reference/database-version.ts";
+} from "../../typescript/reference/database-version.ts";
 import { parseMilestoneCsv } from "./csv.ts";
 import { completeRailwaySections, createRailwayDatabase } from "./database.ts";
 import { validateRailwayDatabase } from "../snapshot/database-validation.ts";
-import { normalizeRailwayGeoJson } from "../../reference/geometry.ts";
+import { normalizeRailwayGeoJson } from "../../typescript/reference/geometry.ts";
 import { validateImportedMilestones } from "./asset-consistency.ts";
 import { createImportReport, validateImportReport } from "./import-report.ts";
 import { downloadResource, RAILWAY_RESOURCES } from "./resources.ts";
@@ -37,7 +37,7 @@ import type {
   RailwayFeatureCollection,
   RailwaySection,
   RailwaySectionWithGeometry,
-} from "../../reference/geometry-types.ts";
+} from "../../typescript/reference/geometry-types.ts";
 
 interface RailwaySources extends ParsedMilestones {
   readonly geojson: RailwayFeatureCollection;

@@ -2,14 +2,14 @@ import assert from "node:assert/strict";
 import { test, describe } from "node:test";
 import { each } from "../cases.ts";
 
-import { Railway } from "../../src/domain/railway.ts";
+import { Railway } from "../../src/typescript/domain/railway.ts";
 
 import {
   isRailwayQueryReady,
   searchRailways,
   sortRailwaysByCode,
   sortRailwaysByName,
-} from "../../src/reference/railway-search.ts";
+} from "../../src/typescript/reference/railway-search.ts";
 
 function createRailway(code: string, name: string): Railway {
   return new Railway({

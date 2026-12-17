@@ -10,7 +10,7 @@ import {
   isRecord,
   isString,
   isUnsignedInteger,
-} from "../../src/value-validation.ts";
+} from "../../src/typescript/value-validation.ts";
 
 describe("value validation", () => {
   test("distinguishes records, arrays, and strings", () => {

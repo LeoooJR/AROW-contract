@@ -1,7 +1,7 @@
-import { RailwaySectionId } from "../../domain/railway-section-id.ts";
-import type { KilometricPointDatabaseRow } from "../../reference/records.ts";
+import { RailwaySectionId } from "../../typescript/domain/railway-section-id.ts";
+import type { KilometricPointDatabaseRow } from "../../typescript/reference/records.ts";
 import type { Milestone } from "./types.ts";
-import { milestoneVisibilityClassForPosition } from "../../reference/milestone-visibility-class.ts";
+import { milestoneVisibilityClassForPosition } from "../../typescript/reference/milestone-visibility-class.ts";
 
 export function milestoneRowsBySection(
   milestones: readonly Milestone[],

@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
-import { FIND_CURRENT_MILESTONE_QUERY } from "../../src/reference/queries.ts";
+import { FIND_CURRENT_MILESTONE_QUERY } from "../../src/typescript/reference/queries.ts";
 import {
   completeRailwaySections,
   createRailwayDatabase,
@@ -16,7 +16,7 @@ import { validateRailwayDatabase } from "../../src/preparation/snapshot/database
 import type {
   GenerationSummary,
   RailwaySectionWithGeometry,
-} from "../../src/reference/geometry-types.ts";
+} from "../../src/typescript/reference/geometry-types.ts";
 import type { Milestone } from "../../src/preparation/import/types.ts";
 
 const geometrySections: readonly RailwaySectionWithGeometry[] = [1, 2, 3].map(

@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { each } from "../cases.ts";
 
-import { MilestoneId } from "../../src/domain/milestone-id.ts";
-import { RailwaySectionId } from "../../src/domain/railway-section-id.ts";
+import { MilestoneId } from "../../src/typescript/domain/milestone-id.ts";
+import { RailwaySectionId } from "../../src/typescript/domain/railway-section-id.ts";
 
 test("reuses its section ID and exposes canonical milestone identity", () => {
   const sectionId = new RailwaySectionId(1000, 2);

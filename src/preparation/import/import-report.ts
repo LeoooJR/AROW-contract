@@ -2,8 +2,8 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { styleText } from "node:util";
 
-import { isRecord } from "../../value-validation.ts";
-import { parseMilestoneLabel } from "../../domain/kilometric-position.ts";
+import { isRecord } from "../../typescript/value-validation.ts";
+import { parseMilestoneLabel } from "../../typescript/domain/kilometric-position.ts";
 import type { GenerationSummary } from "../snapshot/types.ts";
 import type {
   MilestoneSourceRow,

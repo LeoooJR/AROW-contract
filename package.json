@@ -1,40 +1,43 @@
 {
   "name": "@arow/contract",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "private": true,
   "type": "module",
   "engines": {
     "node": ">=24"
   },
   "files": [
-    "dist",
-    "dist-cjs",
+    "dist/typescript",
+    "dist/preparation",
+    "dist-cjs/typescript",
+    "dist-cjs/preparation",
+    "dist-cjs/package.json",
     "schemas",
     "fixtures",
     "licenses"
   ],
   "exports": {
     "./domain/*": {
-      "types": "./dist/domain/*.d.ts",
-      "require": "./dist-cjs/domain/*.js",
-      "default": "./dist/domain/*.js"
+      "types": "./dist/typescript/domain/*.d.ts",
+      "require": "./dist-cjs/typescript/domain/*.js",
+      "default": "./dist/typescript/domain/*.js"
     },
     "./reference/*": {
-      "types": "./dist/reference/*.d.ts",
-      "require": "./dist-cjs/reference/*.js",
-      "default": "./dist/reference/*.js"
+      "types": "./dist/typescript/reference/*.d.ts",
+      "require": "./dist-cjs/typescript/reference/*.js",
+      "default": "./dist/typescript/reference/*.js"
     },
     "./coordinates": {
-      "types": "./dist/geographic-coordinates.d.ts",
-      "require": "./dist-cjs/geographic-coordinates.js",
-      "default": "./dist/geographic-coordinates.js"
+      "types": "./dist/typescript/geographic-coordinates.d.ts",
+      "require": "./dist-cjs/typescript/geographic-coordinates.js",
+      "default": "./dist/typescript/geographic-coordinates.js"
     },
     "./schemas/*": "./schemas/*",
     "./fixtures/*": "./fixtures/*",
     "./value-validation": {
-      "types": "./dist/value-validation.d.ts",
-      "require": "./dist-cjs/value-validation.js",
-      "default": "./dist/value-validation.js"
+      "types": "./dist/typescript/value-validation.d.ts",
+      "require": "./dist-cjs/typescript/value-validation.js",
+      "default": "./dist/typescript/value-validation.js"
     },
     "./node/import/*": {
       "types": "./dist/preparation/import/*.d.ts",
@@ -51,9 +54,9 @@
       }
     },
     "./geography/*": {
-      "types": "./dist/geography/*.d.ts",
-      "require": "./dist-cjs/geography/*.js",
-      "default": "./dist/geography/*.js"
+      "types": "./dist/typescript/geography/*.d.ts",
+      "require": "./dist-cjs/typescript/geography/*.js",
+      "default": "./dist/typescript/geography/*.js"
     }
   },
   "scripts": {

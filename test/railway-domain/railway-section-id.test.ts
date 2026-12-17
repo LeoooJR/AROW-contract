@@ -5,7 +5,7 @@ import { each } from "../cases.ts";
 import {
   isRailwaySectionRank,
   RailwaySectionId,
-} from "../../src/domain/railway-section-id.ts";
+} from "../../src/typescript/domain/railway-section-id.ts";
 
 test("builds canonical section identity", () => {
   const id = new RailwaySectionId(1000, 2);

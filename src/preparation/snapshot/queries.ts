@@ -1,4 +1,4 @@
-import { DATABASE_SCHEMA_VERSION } from "../../reference/database-version.ts";
+import { DATABASE_SCHEMA_VERSION } from "../../typescript/reference/database-version.ts";
 export { DATABASE_SCHEMA_VERSION };
 
 export const CHECK_SCHEMA_VERSION = "PRAGMA user_version";
