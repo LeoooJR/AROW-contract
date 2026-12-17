@@ -1,11 +1,11 @@
-import { RailwaySectionId } from "../../domain/railway-section-id.ts";
-import { parseMilestoneLabel } from "../../domain/kilometric-position.ts";
-import { canonicalRailwayLineCode } from "../../domain/line-code.ts";
+import { RailwaySectionId } from "../../typescript/domain/railway-section-id.ts";
+import { parseMilestoneLabel } from "../../typescript/domain/kilometric-position.ts";
+import { canonicalRailwayLineCode } from "../../typescript/domain/line-code.ts";
 import {
   requireCoordinate,
   requirePositiveInteger,
-} from "../../reference/geometry-validation.ts";
-import { MilestoneId } from "../../domain/milestone-id.ts";
+} from "../../typescript/reference/geometry-validation.ts";
+import { MilestoneId } from "../../typescript/domain/milestone-id.ts";
 import type {
   DuplicateMilestone,
   Milestone,

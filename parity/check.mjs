@@ -5,8 +5,8 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DatabaseSync } from "node:sqlite";
-import { createRailwayDatabase } from "../dist/preparation/import/database.js";
-import { normalizeRailwayGeoJson } from "../dist/reference/geometry.js";
+import { createRailwayDatabase } from "@arow/contract/node/import/database";
+import { normalizeRailwayGeoJson } from "@arow/contract/reference/geometry";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const python =

@@ -2,8 +2,8 @@ import {
   KILOMETRIC_POINTS_TABLE,
   projection,
   RAILWAY_SECTIONS_TABLE,
-} from "../../reference/schema.ts";
-import { DATABASE_SCHEMA_VERSION } from "../../reference/database-version.ts";
+} from "../../typescript/reference/schema.ts";
+import { DATABASE_SCHEMA_VERSION } from "../../typescript/reference/database-version.ts";
 
 export const ENABLE_FOREIGN_KEYS = "PRAGMA foreign_keys = ON";
 export const BEGIN_TRANSACTION = "BEGIN IMMEDIATE";

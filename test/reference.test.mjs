@@ -5,12 +5,12 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 
-import { parseMilestoneCsv } from "../dist/preparation/import/csv.js";
-import { completeRailwaySections, createRailwayDatabase } from "../dist/preparation/import/database.js";
-import { buildSnapshot } from "../dist/preparation/import/setup.js";
-import { validateBundledRailwayAssets } from "../dist/preparation/snapshot/asset-validation.js";
-import { validateRailwayDatabase } from "../dist/preparation/snapshot/database-validation.js";
-import { normalizeRailwayGeoJson, parseRailwaySections } from "../dist/reference/geometry.js";
+import { parseMilestoneCsv } from "@arow/contract/node/import/csv";
+import { completeRailwaySections, createRailwayDatabase } from "@arow/contract/node/import/database";
+import { buildSnapshot } from "@arow/contract/node/import/setup";
+import { validateBundledRailwayAssets } from "@arow/contract/node/snapshot/asset-validation";
+import { validateRailwayDatabase } from "@arow/contract/node/snapshot/database-validation";
+import { normalizeRailwayGeoJson, parseRailwaySections } from "@arow/contract/reference/geometry";
 import {
   FIND_CURRENT_MILESTONE_QUERY,
   FIND_MILESTONE_QUERY,
@@ -18,7 +18,7 @@ import {
   FIND_PREVIOUS_MILESTONE_QUERY,
   FIND_RAILWAY_MILESTONE_BOUNDS_QUERY,
   LOAD_SEARCHABLE_RAILWAYS_QUERY,
-} from "../dist/reference/queries.js";
+} from "@arow/contract/reference/queries";
 
 const header = "TYPE_REPER;PK;LIGNE;CODE_LIGNE;RG_TRONCON;latitude;longitude";
 const csv = (...rows) => Buffer.from([header, ...rows, ""].join("\r\n"), "latin1");

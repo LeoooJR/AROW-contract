@@ -5,7 +5,7 @@ import { each } from "../cases.ts";
 import {
   normalizeDegrees,
   normalizeLongitude,
-} from "../../src/geography/angle.ts";
+} from "../../src/typescript/geography/angle.ts";
 
 each([
   [0, 0],

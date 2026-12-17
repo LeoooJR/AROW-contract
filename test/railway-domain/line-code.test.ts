@@ -5,7 +5,7 @@ import { each } from "../cases.ts";
 import {
   canonicalRailwayLineCode,
   isCanonicalRailwayLineCode,
-} from "../../src/domain/line-code.ts";
+} from "../../src/typescript/domain/line-code.ts";
 
 each([
   ["001000", true],

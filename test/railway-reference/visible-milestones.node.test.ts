@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { DatabaseSync } from "node:sqlite";
-import type { RailwayReferenceDatabase } from "../../src/reference/repository.ts";
-import { findVisibleMilestones } from "../../src/reference/repository.ts";
+import type { RailwayReferenceDatabase } from "../../src/typescript/reference/repository.ts";
+import { findVisibleMilestones } from "../../src/typescript/reference/repository.ts";
 import {
   MILESTONE_DISPLAY_CLASSES,
   milestoneVisibilityClassForPosition,
-} from "../../src/reference/milestone-visibility-class.ts";
-import { milestoneFromDatabaseRow } from "../../src/reference/milestone-mapper.ts";
+} from "../../src/typescript/reference/milestone-visibility-class.ts";
+import { milestoneFromDatabaseRow } from "../../src/typescript/reference/milestone-mapper.ts";
 
 test("viewport SQL includes boundary points and both sides of the antimeridian", async () => {
   const database = new DatabaseSync(":memory:");

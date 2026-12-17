@@ -9,7 +9,7 @@ import {
   projection,
   RAILWAY_SECTIONS_TABLE,
   tableColumn,
-} from "../../src/reference/schema.ts";
+} from "../../src/typescript/reference/schema.ts";
 
 describe("railway reference schema descriptors", () => {
   test("describes railway sections in database order", () => {

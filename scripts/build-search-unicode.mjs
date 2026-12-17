@@ -47,7 +47,7 @@ const data = {
   cased: ranges(/\p{Cased}/u),
   caseIgnorable: ranges(/\p{Case_Ignorable}/u),
 };
-const target = new URL("../python/src/arow_contract/data/", import.meta.url);
+const target = new URL("../src/python/arow_contract/data/", import.meta.url);
 writeFileSync(
   new URL("search-unicode.json", target),
   JSON.stringify(data) + "\n",

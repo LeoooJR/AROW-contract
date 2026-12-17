@@ -5,7 +5,7 @@ import { each } from "../cases.ts";
 import {
   milestoneVisibilityClassForPosition,
   isMilestoneVisibilityClass,
-} from "../../src/reference/milestone-visibility-class.ts";
+} from "../../src/typescript/reference/milestone-visibility-class.ts";
 
 each([
   [0, 0],

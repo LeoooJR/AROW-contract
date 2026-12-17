@@ -6,7 +6,7 @@ import {
   formatCoordinate,
   formatGeographicCoordinates,
   formatLocationDescriptor,
-} from "../../src/geography/location-format.ts";
+} from "../../src/typescript/geography/location-format.ts";
 
 each([
   [{ latitude: 45.74491, longitude: 4.86234 }, "45.74491 N · 4.86234 E"],

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 
-import { isRecord } from "../../value-validation.ts";
+import { isRecord } from "../../typescript/value-validation.ts";
 
 import {
   DEFAULT_RAILWAY_DATABASE_PATH,
@@ -8,7 +8,7 @@ import {
   EXPECTED_RAILWAY_SNAPSHOT,
 } from "./configuration.ts";
 import { validateRailwayDatabase } from "./database-validation.ts";
-import { parseRailwaySections } from "../../reference/geometry.ts";
+import { parseRailwaySections } from "../../typescript/reference/geometry.ts";
 import type { GenerationSummary } from "./types.ts";
 
 const SETUP_INSTRUCTION =

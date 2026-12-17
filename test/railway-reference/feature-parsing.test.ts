@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { each } from "../cases.ts";
 
-import { MilestoneId } from "../../src/domain/milestone-id.ts";
-import { Milestone } from "../../src/domain/milestone.ts";
-import { RailwaySectionId } from "../../src/domain/railway-section-id.ts";
+import { MilestoneId } from "../../src/typescript/domain/milestone-id.ts";
+import { Milestone } from "../../src/typescript/domain/milestone.ts";
+import { RailwaySectionId } from "../../src/typescript/domain/railway-section-id.ts";
 import {
   milestoneFromFeature,
   railwayFromFeature,
-} from "../../src/reference/feature-decoding.ts";
+} from "../../src/typescript/reference/feature-decoding.ts";
 
 const milestone = new Milestone({
   id: new MilestoneId(new RailwaySectionId("001000", 1), 241000),
