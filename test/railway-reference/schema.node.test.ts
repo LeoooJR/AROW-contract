@@ -8,7 +8,7 @@ import {
   createTableSql,
   KILOMETRIC_POINTS_TABLE,
   RAILWAY_SECTIONS_TABLE,
-} from "../../src/reference/schema.ts";
+} from "../../src/typescript/reference/schema.ts";
 
 function createDatabase(): DatabaseSync {
   const database = new DatabaseSync(":memory:");

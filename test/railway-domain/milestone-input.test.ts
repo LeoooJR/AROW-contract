@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import { test, describe } from "node:test";
 
-import { Railway } from "../../src/domain/railway.ts";
+import { Railway } from "../../src/typescript/domain/railway.ts";
 
 import {
   parsePastedMilestone,
   sanitizeMilestonePart,
   stepMilestoneKilometer,
   validateMilestoneInput,
-} from "../../src/domain/milestone-input.ts";
+} from "../../src/typescript/domain/milestone-input.ts";
 
 function createSection() {
   return new Railway({

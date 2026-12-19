@@ -3,15 +3,15 @@ import { DatabaseSync } from "node:sqlite";
 import type {
   KilometricPointDatabaseRow,
   RailwaySectionDatabaseRow,
-} from "../../reference/records.ts";
+} from "../../typescript/reference/records.ts";
 
 import {
   createTableSql,
   KILOMETRIC_POINTS_TABLE,
   RAILWAY_SECTIONS_TABLE,
-} from "../../reference/schema.ts";
+} from "../../typescript/reference/schema.ts";
 
-import { RailwaySectionId } from "../../domain/railway-section-id.ts";
+import { RailwaySectionId } from "../../typescript/domain/railway-section-id.ts";
 
 import { milestoneRowsBySection } from "./milestone-metadata.ts";
 
@@ -33,7 +33,7 @@ import type {
   RailwaySection,
   RailwaySectionWithGeometry,
   RailwaySectionWithoutGeometry,
-} from "../../reference/geometry-types.ts";
+} from "../../typescript/reference/geometry-types.ts";
 
 function fallbackRailwaySection(
   milestone: Milestone,

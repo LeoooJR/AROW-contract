@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test, describe } from "node:test";
 import { each } from "../cases.ts";
 
-import { Railway } from "../../src/domain/railway.ts";
+import { Railway } from "../../src/typescript/domain/railway.ts";
 
 const GEOMETRY = {
   gaiaId: "4718490e-6665-11e3-afff-01f464e0362d",

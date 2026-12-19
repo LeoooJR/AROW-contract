@@ -21,7 +21,7 @@ import {
 import { each } from "../cases.ts";
 
 import { parseMilestoneCsv } from "../../src/preparation/import/csv.ts";
-import { normalizeRailwayGeoJson } from "../../src/reference/geometry.ts";
+import { normalizeRailwayGeoJson } from "../../src/typescript/reference/geometry.ts";
 import { setupRailwayDatabase } from "../../src/preparation/import/install.ts";
 import { validateRailwayAssets } from "../../src/preparation/import/asset-validation.ts";
 import { validateBundledRailwayAssets } from "../../src/preparation/snapshot/asset-validation.ts";

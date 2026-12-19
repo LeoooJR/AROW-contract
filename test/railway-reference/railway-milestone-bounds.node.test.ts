@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { test, mock } from "node:test";
 
 import { DatabaseSync } from "node:sqlite";
-import type { RailwayReferenceDatabase } from "../../src/reference/repository.ts";
-import { RailwaySectionId } from "../../src/domain/railway-section-id.ts";
-import { findRailwayMilestoneBounds } from "../../src/reference/repository.ts";
+import type { RailwayReferenceDatabase } from "../../src/typescript/reference/repository.ts";
+import { RailwaySectionId } from "../../src/typescript/domain/railway-section-id.ts";
+import { findRailwayMilestoneBounds } from "../../src/typescript/reference/repository.ts";
 
 test("uses numeric PK bounds within the exact section, including empty and single-point sections", async () => {
   const database = new DatabaseSync(":memory:");

@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { each } from "../cases.ts";
 
-import { Milestone } from "../../src/domain/milestone.ts";
+import { Milestone } from "../../src/typescript/domain/milestone.ts";
 import {
   milestoneFromDatabaseRow,
   milestoneRowsToBounds,
-} from "../../src/reference/milestone-mapper.ts";
+} from "../../src/typescript/reference/milestone-mapper.ts";
 
 const ROW = {
   code_ligne: "893000",

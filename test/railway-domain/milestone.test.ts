@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { test, describe } from "node:test";
 import { each } from "../cases.ts";
 
-import { Milestone } from "../../src/domain/milestone.ts";
-import { MilestoneId } from "../../src/domain/milestone-id.ts";
-import { RailwaySectionId } from "../../src/domain/railway-section-id.ts";
+import { Milestone } from "../../src/typescript/domain/milestone.ts";
+import { MilestoneId } from "../../src/typescript/domain/milestone-id.ts";
+import { RailwaySectionId } from "../../src/typescript/domain/railway-section-id.ts";
 
 const INPUT = {
   coordinates: { latitude: 45.74491, longitude: 4.86234 },

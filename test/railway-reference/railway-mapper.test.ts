@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { test, describe } from "node:test";
 import { each } from "../cases.ts";
 
-import { sortRailwaysByName } from "../../src/reference/railway-search.ts";
-import { Railway } from "../../src/domain/railway.ts";
+import { sortRailwaysByName } from "../../src/typescript/reference/railway-search.ts";
+import { Railway } from "../../src/typescript/domain/railway.ts";
 
-import { searchableSectionRowsToRailways } from "../../src/reference/railway-mapper.ts";
+import { searchableSectionRowsToRailways } from "../../src/typescript/reference/railway-mapper.ts";
 
 const BASE_ROW = {
   code_ligne: "893000",

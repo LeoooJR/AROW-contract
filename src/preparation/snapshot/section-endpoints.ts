@@ -3,7 +3,7 @@ import {
   createTableSql,
   KILOMETRIC_POINTS_TABLE,
   RAILWAY_SECTIONS_TABLE,
-} from "../../reference/schema.ts";
+} from "../../typescript/reference/schema.ts";
 
 export const FIND_INVALID_RECORDED_ENDPOINTS = `
     SELECT section.code_ligne, section.rg_troncon

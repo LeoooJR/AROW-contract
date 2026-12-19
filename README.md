@@ -44,9 +44,9 @@ unpublished.
 
 | Path                                        | Owns                                                                |
 | ------------------------------------------- | ------------------------------------------------------------------- |
-| [src/domain](src/domain)                    | Railway, section and milestone identities and invariant checks      |
-| [src/reference](src/reference)              | SQLite schema, queries, record validation and GeoJSON               |
-| [src/preparation](src/preparation)          | Pinned SNCF import, duplicate audit, and verified bundle generation |
+| [src/typescript](src/typescript)            | TypeScript domain, geography, validation, and reference APIs         |
+| [src/python](src/python)                    | Python package for the same contract, including bundle validation    |
+| [src/preparation](src/preparation)          | Pinned SNCF import, duplicate audit, and verified bundle generation  |
 | [schemas](schemas) and [fixtures](fixtures) | Portable railway and exchange contracts and conformance examples    |
 
 `npm pack` builds an installable TypeScript archive with the domain,
@@ -56,8 +56,8 @@ preparation and validation use the Node-only exports under `@arow/contract/node/
 ## Python wheel and parity
 
 Build the Python 3.12+ wheel with `python -m pip wheel --no-deps --wheel-dir
-artifacts/wheel ./python`. Install the wheel with pip or uv. Open the generated
-SQLite file with the Python API.
+artifacts/wheel .` from the repository root. Install the wheel with pip or uv.
+Open the generated SQLite file with the Python API.
 
 ```python
 from arow_contract.domain import MilestoneId, RailwaySectionId

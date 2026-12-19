@@ -5,7 +5,7 @@ import { each } from "../cases.ts";
 import {
   decodeKilometricPointDatabaseRow,
   decodeRailwaySectionDatabaseRow,
-} from "../../src/reference/records.ts";
+} from "../../src/typescript/reference/records.ts";
 
 const MILESTONE = {
   code_ligne: "001000",

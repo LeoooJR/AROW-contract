@@ -3,16 +3,16 @@ import { test, mock } from "node:test";
 import { each } from "../cases.ts";
 
 import { DatabaseSync } from "node:sqlite";
-import type { RailwayReferenceDatabase } from "../../src/reference/repository.ts";
-import { MilestoneId } from "../../src/domain/milestone-id.ts";
-import { RailwaySectionId } from "../../src/domain/railway-section-id.ts";
-import { findMilestoneNeighbours } from "../../src/reference/repository.ts";
+import type { RailwayReferenceDatabase } from "../../src/typescript/reference/repository.ts";
+import { MilestoneId } from "../../src/typescript/domain/milestone-id.ts";
+import { RailwaySectionId } from "../../src/typescript/domain/railway-section-id.ts";
+import { findMilestoneNeighbours } from "../../src/typescript/reference/repository.ts";
 import {
   FIND_PREVIOUS_MILESTONE_QUERY,
   FIND_NEXT_MILESTONE_QUERY,
   FIND_CURRENT_MILESTONE_QUERY,
-} from "../../src/reference/queries.ts";
-import { milestoneRowsToNeighbours } from "../../src/reference/milestone-neighbours-mapper.ts";
+} from "../../src/typescript/reference/queries.ts";
+import { milestoneRowsToNeighbours } from "../../src/typescript/reference/milestone-neighbours-mapper.ts";
 
 const id = (position: number, rank = 1, code = "001000") =>
   new MilestoneId(new RailwaySectionId(code, rank), position);

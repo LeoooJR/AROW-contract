@@ -4,10 +4,10 @@ import { test } from "node:test";
 
 import Ajv from "ajv";
 import addFormats from "ajv-formats";
-import { Milestone } from "../dist/domain/milestone.js";
-import { MilestoneId } from "../dist/domain/milestone-id.js";
-import { RailwaySectionId } from "../dist/domain/railway-section-id.js";
-import { parseMilestoneLabel } from "../dist/domain/kilometric-position.js";
+import { Milestone } from "@arow/contract/domain/milestone";
+import { MilestoneId } from "@arow/contract/domain/milestone-id";
+import { RailwaySectionId } from "@arow/contract/domain/railway-section-id";
+import { parseMilestoneLabel } from "@arow/contract/domain/kilometric-position";
 
 function json(path) {
   return JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));

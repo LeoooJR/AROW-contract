@@ -1,6 +1,6 @@
 import { DatabaseSync, type SQLOutputValue } from "node:sqlite";
-import { RailwaySectionId } from "../../domain/railway-section-id.ts";
-import type { RailwaySectionWithGeometry } from "../../reference/geometry-types.ts";
+import { RailwaySectionId } from "../../typescript/domain/railway-section-id.ts";
+import type { RailwaySectionWithGeometry } from "../../typescript/reference/geometry-types.ts";
 import type { GenerationSummary } from "./types.ts";
 import { validatePointDisplayMetadata } from "./point-display-metadata.ts";
 import { validateSectionEndpoints } from "./section-endpoints.ts";
