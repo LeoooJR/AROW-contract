@@ -16,46 +16,43 @@ import {
   SELECT_GEOMETRIC_SECTIONS,
 } from "./queries.ts";
 
-interface DatabaseCounts {
-  readonly fallbackSectionCount: number;
-  readonly geometryCount: number;
-  readonly geometryWithoutMilestoneCount: number;
-  readonly milestoneCount: number;
-  readonly railwaySectionCount: number;
-}
+const DATABASE_COUNT_COLUMNS = {
+  fallbackSectionCount: "fallback_section_count",
+  geometryCount: "geometry_count",
+  geometryWithoutMilestoneCount: "geometry_without_milestone_count",
+  milestoneCount: "milestone_count",
+  railwaySectionCount: "railway_section_count",
+} as const satisfies Record<
+  Exclude<
+    keyof GenerationSummary,
+    "duplicateMilestoneCount" | "skippedMilestoneCount"
+  >,
+  string
+>;
 
-function requireCount(
-  value: SQLOutputValue | undefined,
-  column: string,
-): number {
-  if (typeof value !== "number" || !Number.isInteger(value) || value < 0) {
-    throw new Error(`Generated database returned an invalid ${column}`);
-  }
-  return value;
-}
-
-function databaseCounts(
+function validateDatabaseCounts(
   row: Record<string, SQLOutputValue> | undefined,
-): DatabaseCounts {
+  expected: GenerationSummary,
+): void {
   if (row === undefined) {
     throw new Error("Generated database did not return row counts");
   }
-  return Object.freeze({
-    fallbackSectionCount: requireCount(
-      row.fallback_section_count,
-      "fallback section count",
-    ),
-    geometryCount: requireCount(row.geometry_count, "geometry count"),
-    geometryWithoutMilestoneCount: requireCount(
-      row.geometry_without_milestone_count,
-      "geometry without milestone count",
-    ),
-    milestoneCount: requireCount(row.milestone_count, "milestone count"),
-    railwaySectionCount: requireCount(
-      row.railway_section_count,
-      "railway section count",
-    ),
-  });
+
+  let countsMatch = true;
+  for (const [key, column] of Object.entries(DATABASE_COUNT_COLUMNS)) {
+    const value = row[column];
+    if (typeof value !== "number" || !Number.isInteger(value) || value < 0) {
+      throw new Error(
+        `Generated database returned an invalid ${column.replaceAll("_", " ")}`,
+      );
+    }
+    if (value !== expected[key as keyof typeof DATABASE_COUNT_COLUMNS]) {
+      countsMatch = false;
+    }
+  }
+  if (!countsMatch) {
+    throw new Error("Generated database row counts do not match their sources");
+  }
 }
 
 function validateGeometrySections(
@@ -126,21 +123,10 @@ export function validateRailwayDatabase(
 
     validatePointDisplayMetadata(database);
     validateSectionEndpoints(database);
-    const counts = databaseCounts(
+    validateDatabaseCounts(
       database.prepare(SELECT_DATABASE_COUNTS).get(),
+      expected,
     );
-    if (
-      counts.railwaySectionCount !== expected.railwaySectionCount ||
-      counts.geometryCount !== expected.geometryCount ||
-      counts.fallbackSectionCount !== expected.fallbackSectionCount ||
-      counts.geometryWithoutMilestoneCount !==
-        expected.geometryWithoutMilestoneCount ||
-      counts.milestoneCount !== expected.milestoneCount
-    ) {
-      throw new Error(
-        "Generated database row counts do not match their sources",
-      );
-    }
     if (geometrySections !== undefined)
       validateGeometrySections(database, geometrySections);
   } finally {

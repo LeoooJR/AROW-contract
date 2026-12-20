@@ -13,10 +13,9 @@ import {
   createRailwayDatabase,
 } from "../../src/preparation/import/database.ts";
 import { validateRailwayDatabase } from "../../src/preparation/snapshot/database-validation.ts";
-import type {
-  GenerationSummary,
-  RailwaySectionWithGeometry,
-} from "../../src/typescript/reference/geometry-types.ts";
+import { SELECT_DATABASE_COUNTS } from "../../src/preparation/snapshot/queries.ts";
+import type { GenerationSummary } from "../../src/preparation/snapshot/types.ts";
+import type { RailwaySectionWithGeometry } from "../../src/typescript/reference/geometry-types.ts";
 import type { Milestone } from "../../src/preparation/import/types.ts";
 
 const geometrySections: readonly RailwaySectionWithGeometry[] = [1, 2, 3].map(
@@ -83,6 +82,68 @@ describe("generated section milestone metadata", () => {
   });
 
   afterEach(() => rmSync(directory, { recursive: true, force: true }));
+
+  for (const key of [
+    "fallbackSectionCount",
+    "geometryCount",
+    "geometryWithoutMilestoneCount",
+    "milestoneCount",
+    "railwaySectionCount",
+  ] as const) {
+    test(`rejects a snapshot with an incorrect ${key}`, () => {
+      assert.throws(
+        () =>
+          validateRailwayDatabase(path, {
+            ...summary,
+            [key]: summary[key] + 1,
+          }),
+        { message: "Generated database row counts do not match their sources" },
+      );
+    });
+  }
+
+  test("ignores import-report counts when validating SQLite totals", () => {
+    assert.doesNotThrow(() =>
+      validateRailwayDatabase(path, {
+        ...summary,
+        duplicateMilestoneCount: 1,
+        skippedMilestoneCount: 2,
+      }),
+    );
+  });
+
+  for (const [kind, query, message] of [
+    ["no row", "SELECT 1 WHERE 0", "did not return row counts"],
+    [
+      "a missing column",
+      `SELECT fallback_section_count, geometry_count,
+        geometry_without_milestone_count, railway_section_count
+        FROM (${SELECT_DATABASE_COUNTS})`,
+      "returned an invalid milestone count",
+    ],
+    ...["NULL", "'1'", "0.5", "-1"].map((value) => [
+      `an invalid counter (${value})`,
+      `SELECT ${value} AS fallback_section_count`,
+      "returned an invalid fallback section count",
+    ]),
+  ]) {
+    test(`rejects ${kind} in the SQLite count result`, (t) => {
+      const prepare = DatabaseSync.prototype.prepare;
+      t.mock.method(
+        DatabaseSync.prototype,
+        "prepare",
+        function (this: DatabaseSync, sql: string) {
+          return prepare.call(
+            this,
+            sql === SELECT_DATABASE_COUNTS ? query : sql,
+          );
+        },
+      );
+      assert.throws(() => validateRailwayDatabase(path, summary), {
+        message: `Generated database ${message}`,
+      });
+    });
+  }
 
   test("counts exact sections and assigns numeric ordinals without mutating unsorted input", () => {
     const database = new DatabaseSync(path, { readOnly: true });
