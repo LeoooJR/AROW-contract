@@ -7,7 +7,7 @@ export function isString(value: unknown): value is string {
 }
 
 export function isNonEmptyString(value: unknown): value is string {
-  return isString(value) && value.length > 0;
+  return isString(value) && value.trim().length > 0;
 }
 
 export function isInteger(value: unknown): value is number {

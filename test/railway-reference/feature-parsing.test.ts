@@ -102,11 +102,32 @@ each([
   { ...railway, properties: { ...railway.properties, code_ligne: "34031" } },
   { ...railway, properties: { ...railway.properties, rg_troncon: "1" } },
   { ...railway, properties: { ...railway.properties, idgaia: "" } },
+  { ...railway, properties: { ...railway.properties, idgaia: " " } },
   { ...railway, properties: { ...railway.properties, lib_ligne: "" } },
+  { ...railway, properties: { ...railway.properties, lib_ligne: "\t\u00a0" } },
   { ...railway, properties: { ...railway.properties, type_ligne: null } },
+  { ...railway, properties: { ...railway.properties, type_ligne: "\u3000" } },
   { ...railway, geometry: point.geometry },
 ])("ignores malformed railway %#", (feature) => {
   assert.equal(railwayFromFeature(feature), undefined);
+});
+
+test("preserves whitespace around valid railway metadata", () => {
+  const section = railwayFromFeature({
+    ...railway,
+    properties: {
+      ...railway.properties,
+      lib_ligne: " Raccordement ",
+      idgaia: "\tgaia ",
+      type_ligne: " Raccordement\u00a0",
+    },
+  });
+  assert.equal(section?.name, " Raccordement ");
+  assert.deepEqual(section?.geometry, {
+    status: "present",
+    gaiaId: "\tgaia ",
+    railwayType: " Raccordement\u00a0",
+  });
 });
 
 test("accepts a rendered line without the coordinates required by reference GeoJSON", () => {
