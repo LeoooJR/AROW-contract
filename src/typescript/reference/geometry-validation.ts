@@ -5,6 +5,7 @@ import {
   isPositiveInteger,
 } from "../value-validation.ts";
 
+/** Name the failing source field when a padded line code is required. */
 export function requireCanonicalLineCode(
   value: unknown,
   context: string,
@@ -16,6 +17,7 @@ export function requireCanonicalLineCode(
   return value;
 }
 
+/** Report the missing source text with its field context. */
 export function requireNonEmptyString(value: unknown, context: string): string {
   if (!isNonEmptyString(value)) {
     throw new Error(`${context} must be a non-empty string`);
@@ -24,6 +26,7 @@ export function requireNonEmptyString(value: unknown, context: string): string {
   return value;
 }
 
+/** Require a one-based value at the source decoding boundary. */
 export function requirePositiveInteger(
   value: unknown,
   context: string,
@@ -35,6 +38,7 @@ export function requirePositiveInteger(
   return value;
 }
 
+/** Reject source coordinates outside the permitted geographic range. */
 export function requireCoordinate(
   value: unknown,
   minimum: number,

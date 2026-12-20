@@ -15,26 +15,29 @@ export const DUPLICATE_POLICY = "FIRST_CSV_OCCURRENCE_WINS";
 export const SUPPORTED_PK_RULE =
   "digits+three-digits; non-negative safe integer metres";
 
-function isSourceRow(value: unknown): value is MilestoneSourceRow {
-  return (
-    isRecord(value) &&
-    typeof value.lineNumber === "number" &&
-    Number.isSafeInteger(value.lineNumber) &&
-    value.lineNumber >= 2 &&
-    typeof value.label === "string" &&
-    typeof value.type === "string" &&
-    typeof value.latitude === "string" &&
-    typeof value.longitude === "string"
-  );
+interface ImportReport {
+  readonly formatVersion: number;
+  readonly duplicatePolicy: string;
+  readonly supportedPkRule: string;
+  readonly sources: Readonly<{
+    csvSha256: string;
+    railwayGeojsonSha256: string;
+  }>;
+  readonly summary: GenerationSummary;
+  readonly unsupported: ParsedMilestones["skipped"];
+  readonly duplicates: ParsedMilestones["duplicates"];
 }
 
+/** Record the checked inputs, generated counts and CSV filtering decisions. */
 export function createImportReport(
   workspace: StagingWorkspace,
   parsed: ParsedMilestones,
   summary: GenerationSummary,
-) {
-  const checksum = (path: string) =>
-    createHash("sha256").update(readFileSync(path)).digest("hex");
+): ImportReport {
+  const checksum =
+    /** Identify the exact source bytes recorded in the import audit. */ (
+      path: string,
+    ): string => createHash("sha256").update(readFileSync(path)).digest("hex");
   return {
     formatVersion: 1,
     duplicatePolicy: DUPLICATE_POLICY,
@@ -49,6 +52,7 @@ export function createImportReport(
   };
 }
 
+/** Reject a locally generated audit whose entries disagree with the snapshot or import policy. */
 export function validateImportReport(
   path: string,
   summary: GenerationSummary,
@@ -83,7 +87,13 @@ export function validateImportReport(
   ) {
     throw new Error("Import report filtering counts do not match its entries");
   }
-  for (const entry of report.unsupported) {
+  validateUnsupportedEntries(report.unsupported);
+  validateDuplicateEntries(report.duplicates);
+}
+
+/** Require enough source context to diagnose each skipped PK. */
+function validateUnsupportedEntries(entries: readonly unknown[]): void {
+  for (const entry of entries) {
     if (
       !isRecord(entry) ||
       typeof entry.lineNumber !== "number" ||
@@ -95,7 +105,11 @@ export function validateImportReport(
       throw new Error("Import report has an invalid unsupported-PK entry");
     }
   }
-  for (const entry of report.duplicates) {
+}
+
+/** Check the identity, order and source fields of every discarded duplicate. */
+function validateDuplicateEntries(entries: readonly unknown[]): void {
+  for (const entry of entries) {
     if (
       !isRecord(entry) ||
       typeof entry.id !== "string" ||
@@ -112,7 +126,10 @@ export function validateImportReport(
     if (
       !Number.isSafeInteger(position) ||
       [entry.kept, entry.discarded].some(
-        (row) => parseMilestoneLabel(row.label)?.positionMeters !== position,
+        /** Check that both occurrences use a label consistent with the duplicate identity. */ (
+          row: MilestoneSourceRow,
+        ): boolean =>
+          parseMilestoneLabel(row.label)?.positionMeters !== position,
       )
     ) {
       throw new Error(
@@ -122,10 +139,28 @@ export function validateImportReport(
   }
 }
 
+/** Check that a report preserves the source values needed to audit a discarded point. */
+function isSourceRow(value: unknown): value is MilestoneSourceRow {
+  return (
+    isRecord(value) &&
+    typeof value.lineNumber === "number" &&
+    Number.isSafeInteger(value.lineNumber) &&
+    value.lineNumber >= 2 &&
+    typeof value.label === "string" &&
+    typeof value.type === "string" &&
+    typeof value.latitude === "string" &&
+    typeof value.longitude === "string"
+  );
+}
+
+/** Summarize duplicate filtering in the generation log and point readers to the audit. */
 export function duplicateFilterWarning(
   count: number,
   reportPath: string,
-  colors = process.env.NO_COLOR === undefined && Boolean(process.stderr.isTTY),
+  {
+    colors = process.env.NO_COLOR === undefined &&
+      Boolean(process.stderr.isTTY),
+  }: Readonly<{ colors?: boolean }> = {},
 ): string {
   const message = `WARNING: DUPLICATE FILTER APPLIED — FIRST CSV OCCURRENCE WINS. Discarded ${count} duplicate rows. Audit: ${reportPath}`;
   return colors && process.env.NO_COLOR === undefined

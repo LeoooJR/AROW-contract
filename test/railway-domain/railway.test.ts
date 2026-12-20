@@ -10,6 +10,7 @@ const GEOMETRY = {
   status: "present",
 } as const;
 
+/** Prepare the create railway used by the surrounding test cases. */
 function createRailway(): Railway {
   return new Railway({
     code: "340311",
@@ -30,15 +31,19 @@ function createRailway(): Railway {
   });
 }
 
-describe("Railway", () => {
-  test("owns sorted sections with immutable parent relationships", () => {
+describe("Railway", /** Exercise Railway across its supported and rejected inputs. */ function registerRailway(): void {
+  test("owns sorted sections with immutable parent relationships", /** Exercise the case where owns sorted sections with immutable parent relationships. */ function verifyOwnsSortedSectionsWithImmutableParentRelationships(): void {
     const railway = createRailway();
     const [first, second] = railway.sections;
 
     assert.equal(railway.code, "340311");
     assert.equal(railway.name, "Raccordement de Rouen-Martainville");
     assert.deepEqual(
-      railway.sections.map((section) => section.sectionRank),
+      railway.sections.map(
+        /** Convert fixture values to the comparison shape used by this test. */ (
+          section: import("../../src/typescript/domain/railway-section.ts").RailwaySection,
+        ): number => section.sectionRank,
+      ),
       [1, 2],
     );
     assert.equal(first?.railway, railway);
@@ -51,7 +56,7 @@ describe("Railway", () => {
     assert.deepEqual(second?.geometry, { status: "absent" });
   });
 
-  test("canonicalizes numeric line identity", () => {
+  test("canonicalizes numeric line identity", /** Exercise the case where canonicalizes numeric line identity. */ function verifyCanonicalizesNumericLineIdentity(): void {
     const railway = new Railway({
       code: 8_000,
       name: "Ligne 008000",
@@ -62,17 +67,19 @@ describe("Railway", () => {
     assert.equal(railway.sections[0]?.lineCode, "008000");
   });
 
-  test("rejects invalid aggregates and duplicate ranks", () => {
+  test("rejects invalid aggregates and duplicate ranks", /** Require rejection of invalid aggregates and duplicate ranks. */ function verifyRejectsInvalidAggregatesAndDuplicateRanks(): void {
     assert.throws(
-      () => new Railway({ code: "340311", name: "", sections: [] }),
+      /** Invoke the operation with the invalid input under test. */ (): Railway =>
+        new Railway({ code: "340311", name: "", sections: [] }),
       { message: new RegExp("Railway name must not be empty") },
     );
     assert.throws(
-      () => new Railway({ code: "340311", name: "Ligne", sections: [] }),
+      /** Invoke the operation with the invalid input under test. */ (): Railway =>
+        new Railway({ code: "340311", name: "Ligne", sections: [] }),
       { message: new RegExp("Railway must contain at least one section") },
     );
     assert.throws(
-      () =>
+      /** Invoke the operation with the invalid input under test. */ (): Railway =>
         new Railway({
           code: "340311",
           name: "Ligne",
@@ -87,13 +94,13 @@ describe("Railway", () => {
     );
   });
 
-  test("validates geometry metadata and milestone ranges", () => {
+  test("validates geometry metadata and milestone ranges", /** Verify that the implementation validates geometry metadata and milestone ranges. */ function verifyValidatesGeometryMetadataAndMilestoneRanges(): void {
     const absentGeometryWithMetadata = Object.assign(
       { status: "absent" as const },
       { gaiaId: "unexpected" },
     );
     assert.throws(
-      () =>
+      /** Invoke the operation with the invalid input under test. */ (): Railway =>
         new Railway({
           code: "340311",
           name: "Ligne",
@@ -106,7 +113,7 @@ describe("Railway", () => {
       },
     );
     assert.throws(
-      () =>
+      /** Invoke the operation with the invalid input under test. */ (): Railway =>
         new Railway({
           code: "340311",
           name: "Ligne",
@@ -124,7 +131,7 @@ describe("Railway", () => {
       },
     );
     assert.throws(
-      () =>
+      /** Invoke the operation with the invalid input under test. */ (): Railway =>
         new Railway({
           code: "340311",
           name: "Ligne",
@@ -148,27 +155,33 @@ describe("Railway", () => {
   each([
     ["minimum", { minimumLabel: "135+000" }],
     ["maximum", { maximumLabel: "138+000" }],
-  ])("rejects a mismatched %s milestone-range label", (_bound, change) => {
-    assert.throws(
-      () =>
-        new Railway({
-          code: "340311",
-          name: "Ligne",
-          sections: [
-            {
-              geometry: { status: "absent" },
-              milestoneRange: {
-                maximumLabel: "137+000",
-                maximumPositionMeters: 137_000,
-                minimumLabel: "136+000",
-                minimumPositionMeters: 136_000,
-                ...change,
+  ])(
+    "rejects a mismatched %s milestone-range label",
+    /** Require rejection of a mismatched. */ function verifyRejectsAMismatched(
+      _bound: string | { minimumLabel: string } | { maximumLabel: string },
+      change: string | { minimumLabel: string } | { maximumLabel: string },
+    ): void {
+      assert.throws(
+        /** Invoke the operation with the invalid input under test. */ (): Railway =>
+          new Railway({
+            code: "340311",
+            name: "Ligne",
+            sections: [
+              {
+                geometry: { status: "absent" },
+                milestoneRange: {
+                  maximumLabel: "137+000",
+                  maximumPositionMeters: 137_000,
+                  minimumLabel: "136+000",
+                  minimumPositionMeters: 136_000,
+                  ...change,
+                },
+                sectionRank: 1,
               },
-              sectionRank: 1,
-            },
-          ],
-        }),
-      { message: new RegExp("Railway section milestone range is invalid") },
-    );
-  });
+            ],
+          }),
+        { message: new RegExp("Railway section milestone range is invalid") },
+      );
+    },
+  );
 });

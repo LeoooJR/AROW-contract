@@ -9,18 +9,22 @@ export abstract class AbstractRailwayNetworkFeature<
 
   readonly #id: TId;
 
+  /** Bind a railway feature to its stable section or milestone identity. */
   protected constructor(id: TId) {
     this.#id = id;
   }
 
+  /** Expose the portable identity carried by the feature. */
   public get id(): TId {
     return this.#id;
   }
 
+  /** Expose the owning line for map and database consumers. */
   public get lineCode(): string {
     return this.#id.lineCode;
   }
 
+  /** Expose the one-based section rank within the line. */
   public get sectionRank(): number {
     return this.#id.sectionRank;
   }

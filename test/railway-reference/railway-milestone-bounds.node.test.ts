@@ -6,7 +6,7 @@ import type { RailwayReferenceDatabase } from "../../src/typescript/reference/re
 import { RailwaySectionId } from "../../src/typescript/domain/railway-section-id.ts";
 import { findRailwayMilestoneBounds } from "../../src/typescript/reference/repository.ts";
 
-test("uses numeric PK bounds within the exact section, including empty and single-point sections", async () => {
+test("uses numeric PK bounds within the exact section, including empty and single-point sections", /** Verify that the implementation uses numeric PK bounds within the exact section, including empty and single-point sections. */ async function verifyUsesNumericPKBoundsWithinTheExact(): Promise<void> {
   const database = new DatabaseSync(":memory:");
   database.exec(
     "CREATE TABLE kilometric_points (code_ligne TEXT, rg_troncon INTEGER, position_m INTEGER, label TEXT, latitude REAL, longitude REAL, position_in_section INTEGER, visibility_class INTEGER)",
@@ -23,7 +23,10 @@ test("uses numeric PK bounds within the exact section, including empty and singl
       ('893000', 3, NULL, NULL), ('894000', 1, 0, 0)`);
   const source: Pick<RailwayReferenceDatabase, "getAllAsync"> = {
     getAllAsync: mock.fn(
-      async (sql: string, ...parameters: (string | number)[]) =>
+      /** Supply a deterministic response for the caller under test. */ async (
+        sql: string,
+        ...parameters: (string | number)[]
+      ): Promise<Record<string, import("node:sqlite").SQLOutputValue>[]> =>
         database.prepare(sql).all(...parameters),
     ),
   };

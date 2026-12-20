@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { milestoneRowsBySection } from "../../src/preparation/import/milestone-metadata.ts";
 import { parseMilestoneCsv } from "../../src/preparation/import/csv.ts";
 
-test("classes describe retained numerical PKs after source-order deduplication", () => {
+test("classes describe retained numerical PKs after source-order deduplication", /** Exercise the case where classes describe retained numerical PKs after source-order deduplication. */ function verifyClassesDescribeRetainedNumericalPKsAfterSource(): void {
   const csv = [
     "TYPE_REPER;PK;LIGNE;CODE_LIGNE;RG_TRONCON;latitude;longitude",
     "Autre;000+772;001000-1;1000;1;45;4",
@@ -19,11 +19,15 @@ test("classes describe retained numerical PKs after source-order deduplication",
   assert.equal(imported.duplicates.length, 1);
   assert.equal(imported.skipped.length, 1);
   assert.deepEqual(
-    rows?.map((row) => [
-      row.position_m,
-      row.visibility_class,
-      row.position_in_section,
-    ]),
+    rows?.map(
+      /** Convert fixture values to the comparison shape used by this test. */ (
+        row: import("../../src/typescript/reference/records.ts").KilometricPointDatabaseRow,
+      ): number[] => [
+        row.position_m,
+        row.visibility_class,
+        row.position_in_section,
+      ],
+    ),
     [
       [0, 0, 1],
       [100, 2, 2],

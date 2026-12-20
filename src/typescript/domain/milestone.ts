@@ -3,13 +3,28 @@ import {
   createGeographicCoordinates,
   type GeographicCoordinates,
 } from "../geographic-coordinates.ts";
-import { isMilestoneLabelForPosition } from "./kilometric-position.ts";
+import {
+  isMilestoneLabelForPosition,
+  METRES_PER_KILOMETRE,
+} from "./kilometric-position.ts";
 import type { MilestoneId } from "./milestone-id.ts";
 
 export interface MilestoneInput {
   readonly coordinates: GeographicCoordinates;
   readonly label: string;
   readonly id: MilestoneId;
+}
+
+interface MilestoneFeature {
+  type: "Feature";
+  id: string;
+  geometry: { type: "Point"; coordinates: number[] };
+  properties: {
+    label: string;
+    lineCode: string;
+    sectionRank: number;
+    positionMeters: number;
+  };
 }
 
 export class Milestone extends AbstractRailwayNetworkFeature<
@@ -21,6 +36,7 @@ export class Milestone extends AbstractRailwayNetworkFeature<
   readonly #coordinates: GeographicCoordinates;
   readonly #label: string;
 
+  /** Require the supplied identity, label and coordinates to describe a valid point. */
   public constructor(input: MilestoneInput) {
     super(input.id);
     if (input.label.length === 0) {
@@ -37,23 +53,28 @@ export class Milestone extends AbstractRailwayNetworkFeature<
     this.#label = input.label;
   }
 
+  /** Expose the validated position used to draw or apply this milestone. */
   public get coordinates(): GeographicCoordinates {
     return this.#coordinates;
   }
 
+  /** Provide the whole kilometre component shown in PK inputs. */
   public get kilometer(): number {
-    return Math.floor(this.id.positionMeters / 1000);
+    return Math.floor(this.id.positionMeters / METRES_PER_KILOMETRE);
   }
 
+  /** Preserve the source PK label for display. */
   public get label(): string {
     return this.#label;
   }
 
+  /** Expose the exact PK used for database ordering and lookup. */
   public get positionMeters(): number {
     return this.id.positionMeters;
   }
 
-  public toGeoJSON() {
+  /** Serialize the point with the identity metadata needed to decode a map selection. */
+  public toGeoJSON(): MilestoneFeature {
     return {
       type: "Feature" as const,
       id: this.id.value,

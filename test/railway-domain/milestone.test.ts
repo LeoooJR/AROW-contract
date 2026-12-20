@@ -12,8 +12,8 @@ const INPUT = {
   id: new MilestoneId(new RailwaySectionId(1000, 1), 241_000),
 } as const;
 
-describe("Milestone", () => {
-  test("serializes its identity, preserved label and longitude-first coordinates as GeoJSON", () => {
+describe("Milestone", /** Exercise Milestone across its supported and rejected inputs. */ function registerMilestone(): void {
+  test("serializes its identity, preserved label and longitude-first coordinates as GeoJSON", /** Verify that the implementation serializes its identity, preserved label and longitude-first coordinates as GeoJSON. */ function verifySerializesItsIdentityPreservedLabelAndLongitude(): void {
     const milestone = new Milestone({ ...INPUT, label: "000241+000" });
 
     assert.deepEqual(milestone.toGeoJSON(), {
@@ -33,7 +33,7 @@ describe("Milestone", () => {
     assert.equal(milestone.toGeoJSON().geometry.coordinates[0], 4.86234);
   });
 
-  test("encapsulates milestone identity and values", () => {
+  test("encapsulates milestone identity and values", /** Exercise the case where encapsulates milestone identity and values. */ function verifyEncapsulatesMilestoneIdentityAndValues(): void {
     const milestone = new Milestone(INPUT);
 
     assert.equal(milestone.kind, "milestone");
@@ -65,13 +65,50 @@ describe("Milestone", () => {
       "invalid longitude",
       { ...INPUT, coordinates: { latitude: 0, longitude: 181 } },
     ],
-  ])("rejects an invalid %s", (_description, input) => {
-    assert.throws(() => new Milestone(input));
-  });
+  ])(
+    "rejects an invalid %s",
+    /** Require rejection of an invalid. */ function verifyRejectsAnInvalid(
+      _description:
+        | string
+        | {
+            label: string;
+            coordinates: {
+              readonly latitude: 45.74491;
+              readonly longitude: 4.86234;
+            };
+            id: MilestoneId;
+          }
+        | {
+            coordinates: { latitude: number; longitude: number };
+            label: "241+000";
+            id: MilestoneId;
+          },
+      input:
+        | string
+        | {
+            label: string;
+            coordinates: {
+              readonly latitude: 45.74491;
+              readonly longitude: 4.86234;
+            };
+            id: MilestoneId;
+          }
+        | {
+            coordinates: { latitude: number; longitude: number };
+            label: "241+000";
+            id: MilestoneId;
+          },
+    ): void {
+      assert.throws(
+        /** Invoke the operation with the invalid input under test. */ (): Milestone =>
+          new Milestone(input),
+      );
+    },
+  );
 
-  test("preserves the contextual coordinate error", () => {
+  test("preserves the contextual coordinate error", /** Verify that the implementation preserves the contextual coordinate error. */ function verifyPreservesTheContextualCoordinateError(): void {
     assert.throws(
-      () =>
+      /** Invoke the operation with the invalid input under test. */ (): Milestone =>
         new Milestone({
           ...INPUT,
           coordinates: { latitude: NaN, longitude: 0 },
@@ -83,11 +120,17 @@ describe("Milestone", () => {
   each([
     [-90, -180],
     [90, 180],
-  ])("accepts boundary coordinates %s, %s", (latitude, longitude) => {
-    assert.deepEqual(
-      new Milestone({ ...INPUT, coordinates: { latitude, longitude } })
-        .coordinates,
-      { latitude, longitude },
-    );
-  });
+  ])(
+    "accepts boundary coordinates %s, %s",
+    /** Require support for boundary coordinates. */ function verifyAcceptsBoundaryCoordinates(
+      latitude: number,
+      longitude: number,
+    ): void {
+      assert.deepEqual(
+        new Milestone({ ...INPUT, coordinates: { latitude, longitude } })
+          .coordinates,
+        { latitude, longitude },
+      );
+    },
+  );
 });

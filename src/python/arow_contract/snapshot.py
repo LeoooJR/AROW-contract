@@ -1,17 +1,19 @@
 """Offline validation of a SQLite and GeoJSON reference pair."""
 
+import dataclasses
 import json
 import sqlite3
 from collections.abc import Sequence
-from dataclasses import dataclass
 from pathlib import Path
+from typing import Never
 
+from . import geometry, reference
 from .domain import RailwaySectionId
-from .geometry import RailwaySectionWithGeometry, parse_railway_sections
-from .reference import _DEFINITIONS, _SQL, DATABASE_SCHEMA_VERSION, _read_only_database
+from .geometry import RailwaySectionWithGeometry
+from .reference import _read_only_database
 
 
-@dataclass(frozen=True)
+@dataclasses.dataclass(frozen=True)
 class SnapshotSummary:
     duplicate_milestone_count: int
     fallback_section_count: int
@@ -24,8 +26,8 @@ class SnapshotSummary:
 
 EXPECTED_RAILWAY_SNAPSHOT = SnapshotSummary(
     **{
-        field: _DEFINITIONS["snapshot"][
-            field.split("_")[0] + "".join(word.title() for word in field.split("_")[1:])
+        field: reference._DEFINITIONS["snapshot"][
+            f"{field.split('_')[0]}{''.join(word.title() for word in field.split('_')[1:])}"
         ]
         for field in SnapshotSummary.__annotations__
     }
@@ -35,28 +37,31 @@ EXPECTED_RAILWAY_SNAPSHOT = SnapshotSummary(
 class AssetValidationError(ValueError):
     """The named offline asset failed validation."""
 
-    def __init__(self, asset: str, cause: Exception):
+    def __init__(self: "AssetValidationError", asset: str, cause: Exception) -> None:
+        """Identify the invalid bundle asset while retaining the validator's explanation."""
         self.asset = asset
         super().__init__(f"Railway {asset} asset is missing or invalid. {cause}")
 
 
 def _require_no_row(db: sqlite3.Connection, query: str, issue: str) -> None:
-    if db.execute(_SQL[query]).fetchone() is not None:
+    """Fail an invariant check when its SQL identifies an offending row."""
+    if db.execute(reference._SQL[query]).fetchone() is not None:
         raise ValueError(f"Generated database {issue}")
 
 
 def _validate_point_display(db: sqlite3.Connection) -> None:
+    """Verify the visibility values and covering index used by viewport queries."""
     _require_no_row(
         db,
-        "FIND_INVALID_POINT_VISIBILITY",
-        "contains an invalid point visibility class",
+        query="FIND_INVALID_POINT_VISIBILITY",
+        issue="contains an invalid point visibility class",
     )
-    columns = db.execute(_SQL["POINT_DISPLAY_INDEX_INFO"]).fetchall()
-    expected = _DEFINITIONS["pointIndexColumns"]
+    columns = db.execute(reference._SQL["POINT_DISPLAY_INDEX_INFO"]).fetchall()
+    expected = reference._DEFINITIONS["pointIndexColumns"]
     index = next(
         (
             row
-            for row in db.execute(_SQL["POINT_DISPLAY_INDEX_LIST"])
+            for row in db.execute(reference._SQL["POINT_DISPLAY_INDEX_LIST"])
             if row["name"] == "kilometric_points_display_idx"
         ),
         None,
@@ -80,12 +85,14 @@ def _validate_point_display(db: sqlite3.Connection) -> None:
 
 
 def _normalize_ddl(sql: str) -> str:
+    """Ignore formatting differences when checking the SQLite schema."""
     return " ".join(sql.split()).removesuffix(";")
 
 
 def _validate_endpoints(db: sqlite3.Connection) -> None:
-    for name, ddl in _DEFINITIONS["tableSql"].items():
-        row = db.execute(_SQL["SELECT_TABLE_DDL"], (name,)).fetchone()
+    """Check both deferred constraints and the stored section endpoint values."""
+    for name, ddl in reference._DEFINITIONS["tableSql"].items():
+        row = db.execute(reference._SQL["SELECT_TABLE_DDL"], (name,)).fetchone()
         if (
             row is None
             or not isinstance(row["sql"], str)
@@ -96,18 +103,20 @@ def _validate_endpoints(db: sqlite3.Connection) -> None:
             )
     _require_no_row(
         db,
-        "FIND_INVALID_RECORDED_ENDPOINTS",
-        "contains invalid recorded section endpoints",
+        query="FIND_INVALID_RECORDED_ENDPOINTS",
+        issue="contains invalid recorded section endpoints",
     )
 
 
 def _validate_geometry(
     db: sqlite3.Connection, sections: Sequence[RailwaySectionWithGeometry]
 ) -> None:
+    """Ensure each GeoJSON section has exactly one matching database entry."""
     geometries = {
-        RailwaySectionId(item["code"], item["rank"]).value: item for item in sections
+        RailwaySectionId(item["code"], section_rank=item["rank"]).value: item
+        for item in sections
     }
-    for row in db.execute(_SQL["SELECT_GEOMETRIC_SECTIONS"]):
+    for row in db.execute(reference._SQL["SELECT_GEOMETRIC_SECTIONS"]):
         identity = f"{row['code_ligne']}:{row['rg_troncon']}"
         section = geometries.pop(identity, None)
         if section is None or (
@@ -129,43 +138,53 @@ def validate_railway_database(
     expected: SnapshotSummary = EXPECTED_RAILWAY_SNAPSHOT,
     geometry_sections: Sequence[RailwaySectionWithGeometry] | None = None,
 ) -> None:
+    """Check integrity, schema and row counts before accepting an offline database."""
     with _read_only_database(database_path) as db:
         if (
-            db.execute(_SQL["CHECK_SCHEMA_VERSION"]).fetchone()["user_version"]
-            != DATABASE_SCHEMA_VERSION
+            db.execute(reference._SQL["CHECK_SCHEMA_VERSION"]).fetchone()[
+                "user_version"
+            ]
+            != reference.DATABASE_SCHEMA_VERSION
         ):
             raise ValueError(
-                f"Generated database schema version must be {DATABASE_SCHEMA_VERSION}"
+                f"Generated database schema version must be {reference.DATABASE_SCHEMA_VERSION}"
             )
         if (
-            db.execute(_SQL["CHECK_DATABASE_INTEGRITY"]).fetchone()["integrity_check"]
+            db.execute(reference._SQL["CHECK_DATABASE_INTEGRITY"]).fetchone()[
+                "integrity_check"
+            ]
             != "ok"
         ):
             raise ValueError("Generated database failed its integrity check")
-        _require_no_row(db, "CHECK_FOREIGN_KEYS", "contains an invalid foreign key")
         _require_no_row(
-            db, "FIND_CONFLICTING_LINE_NAMES", "contains conflicting railway line names"
+            db, query="CHECK_FOREIGN_KEYS", issue="contains an invalid foreign key"
         )
         _require_no_row(
             db,
-            "FIND_INVALID_SECTION_COUNT",
-            "contains an invalid section milestone count",
+            query="FIND_CONFLICTING_LINE_NAMES",
+            issue="contains conflicting railway line names",
         )
         _require_no_row(
             db,
-            "FIND_INVALID_MILESTONE_ORDINAL",
-            "contains an invalid milestone section position",
+            query="FIND_INVALID_SECTION_COUNT",
+            issue="contains an invalid section milestone count",
+        )
+        _require_no_row(
+            db,
+            query="FIND_INVALID_MILESTONE_ORDINAL",
+            issue="contains an invalid milestone section position",
         )
         _validate_point_display(db)
         _validate_endpoints(db)
-        counts = db.execute(_SQL["SELECT_DATABASE_COUNTS"]).fetchone()
+        counts = db.execute(reference._SQL["SELECT_DATABASE_COUNTS"]).fetchone()
         if any(value != getattr(expected, field) for field, value in counts.items()):
             raise ValueError("Generated database row counts do not match their sources")
         if geometry_sections is not None:
-            _validate_geometry(db, geometry_sections)
+            _validate_geometry(db, sections=geometry_sections)
 
 
-def _invalid_constant(value: str):
+def _invalid_constant(value: str) -> Never:
+    """Reject non-JSON numeric tokens even though Python's JSON parser accepts them by default."""
     raise ValueError(f"Invalid JSON constant {value}")
 
 
@@ -174,8 +193,9 @@ def validate_bundled_railway_assets(
     geojson_path: str | Path,
     expected: SnapshotSummary = EXPECTED_RAILWAY_SNAPSHOT,
 ) -> None:
+    """Attribute validation errors to the geometry or database member of the bundle."""
     try:
-        sections = parse_railway_sections(
+        sections = geometry.parse_railway_sections(
             json.loads(
                 Path(geojson_path).read_text(encoding="utf-8"),
                 parse_constant=_invalid_constant,
@@ -186,16 +206,19 @@ def validate_bundled_railway_assets(
                 f"Expected {expected.geometry_count} railway features, received {len(sections)}."
             )
     except (OSError, ValueError) as error:
-        raise AssetValidationError("GeoJSON", error) from error
+        raise AssetValidationError("GeoJSON", cause=error) from error
     try:
-        validate_railway_database(database_path, expected, sections)
+        validate_railway_database(
+            database_path, expected=expected, geometry_sections=sections
+        )
     except (OSError, sqlite3.Error, ValueError) as error:
-        raise AssetValidationError("SQLite", error) from error
+        raise AssetValidationError("SQLite", cause=error) from error
 
 
 def validate_reference_bundle(path: str | Path) -> None:
+    """Validate the canonical files at a supplied reference directory."""
     directory = Path(path)
     validate_bundled_railway_assets(
         directory / "railway_reference.sqlite",
-        directory / "lignes-par-type.geojson",
+        geojson_path=directory / "lignes-par-type.geojson",
     )

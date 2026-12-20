@@ -35,6 +35,7 @@ import type {
   RailwaySectionWithoutGeometry,
 } from "../../typescript/reference/geometry-types.ts";
 
+/** Keep milestones searchable when their section has no supplied line geometry. */
 function fallbackRailwaySection(
   milestone: Milestone,
   lineName?: string,
@@ -49,18 +50,27 @@ function fallbackRailwaySection(
   });
 }
 
+/** Add the fallback sections needed to cover every imported point. */
 export function completeRailwaySections(
   geojsonSections: readonly RailwaySectionWithGeometry[],
   milestones: readonly Milestone[],
 ): readonly RailwaySection[] {
   const lineNames = new Map(
-    geojsonSections.map((section) => [section.code, section.name]),
+    geojsonSections.map(
+      /** Index the source geometry by its line or section for fallback construction. */ (
+        section: RailwaySectionWithGeometry,
+      ): [string, string] => [section.code, section.name],
+    ),
   );
   const sections = new Map<string, RailwaySection>(
-    geojsonSections.map((section) => [
-      new RailwaySectionId(section.code, section.rank).value,
-      section,
-    ]),
+    geojsonSections.map(
+      /** Index the source geometry by its line or section for fallback construction. */ (
+        section: RailwaySectionWithGeometry,
+      ): [string, RailwaySectionWithGeometry] => [
+        new RailwaySectionId(section.code, section.rank).value,
+        section,
+      ],
+    ),
   );
   for (const milestone of milestones) {
     const id = new RailwaySectionId(milestone.code, milestone.rank).value;
@@ -72,11 +82,14 @@ export function completeRailwaySections(
     }
   }
   return [...sections.values()].sort(
-    (left, right) =>
-      left.code.localeCompare(right.code) || left.rank - right.rank,
+    /** Order sections by line code and rank before populating SQLite. */ (
+      left: RailwaySection,
+      right: RailwaySection,
+    ): number => left.code.localeCompare(right.code) || left.rank - right.rank,
   );
 }
 
+/** Write sections and the endpoint metadata derived from the imported points. */
 function insertRailwaySections(
   database: DatabaseSync,
   sections: readonly RailwaySection[],
@@ -127,6 +140,7 @@ function insertRailwaySections(
   }
 }
 
+/** Write the display and navigation metadata for each imported point. */
 function insertMilestones(
   database: DatabaseSync,
   groups: ReadonlyMap<string, readonly KilometricPointDatabaseRow[]>,
@@ -148,6 +162,7 @@ function insertMilestones(
   }
 }
 
+/** Populate the railway tables together inside a single transaction. */
 function populateDatabase(
   database: DatabaseSync,
   sections: readonly RailwaySection[],
@@ -170,6 +185,7 @@ function populateDatabase(
   }
 }
 
+/** Produce the SQLite file used by both consumer packages. */
 export function createRailwayDatabase(
   databasePath: string,
   sections: readonly RailwaySection[],

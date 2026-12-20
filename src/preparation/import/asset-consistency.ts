@@ -1,15 +1,20 @@
 import { DatabaseSync } from "node:sqlite";
 import type { Milestone } from "./types.ts";
 
+/** Compare every inserted point with the source that survived filtering. */
 export function validateImportedMilestones(
   databasePath: string,
   milestones: readonly Milestone[],
 ): void {
   const expected = new Map(
-    milestones.map((point) => [
-      `${point.code}:${point.rank}:${point.positionMeters}`,
-      point,
-    ]),
+    milestones.map(
+      /** Index kept source points by section and exact PK for comparison with SQLite. */ (
+        point: Milestone,
+      ): [string, Milestone] => [
+        `${point.code}:${point.rank}:${point.positionMeters}`,
+        point,
+      ],
+    ),
   );
   if (expected.size !== milestones.length)
     throw new Error("Accepted milestones contain duplicate identities");

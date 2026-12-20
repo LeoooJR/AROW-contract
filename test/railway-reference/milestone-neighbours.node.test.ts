@@ -14,10 +14,13 @@ import {
 } from "../../src/typescript/reference/queries.ts";
 import { milestoneRowsToNeighbours } from "../../src/typescript/reference/milestone-neighbours-mapper.ts";
 
-const id = (position: number, rank = 1, code = "001000") =>
-  new MilestoneId(new RailwaySectionId(code, rank), position);
+const id = /** Supply a deterministic response for the caller under test. */ (
+  position: number,
+  rank: number = 1,
+  code: string = "001000",
+): MilestoneId => new MilestoneId(new RailwaySectionId(code, rank), position);
 
-test("numeric adjacency skips gaps, isolates sections and lines, and counts only recorded PKs", async () => {
+test("numeric adjacency skips gaps, isolates sections and lines, and counts only recorded PKs", /** Exercise the case where numeric adjacency skips gaps, isolates sections and lines, and counts only recorded PKs. */ async function verifyNumericAdjacencySkipsGapsIsolatesSectionsAnd(): Promise<void> {
   const database = new DatabaseSync(":memory:");
   database.exec(
     "CREATE TABLE kilometric_points (code_ligne TEXT, rg_troncon INTEGER, position_m INTEGER, label TEXT, latitude REAL, longitude REAL, position_in_section INTEGER, visibility_class INTEGER, PRIMARY KEY (code_ligne, rg_troncon, position_m))",
@@ -35,7 +38,10 @@ test("numeric adjacency skips gaps, isolates sections and lines, and counts only
     ('001000',2,100000,'100+000',48,7,1,0),
     ('002000',1,99500,'99+500',49,8,1,1)`);
   const getFirstAsync = mock.fn(
-    async (sql: string, ...bindings: (number | string)[]) =>
+    /** Supply a deterministic response for the caller under test. */ async (
+      sql: string,
+      ...bindings: (number | string)[]
+    ): Promise<Record<string, import("node:sqlite").SQLOutputValue> | null> =>
       database.prepare(sql).get(...bindings) ?? null,
   );
   const source: Pick<RailwayReferenceDatabase, "getFirstAsync"> = {
@@ -44,7 +50,21 @@ test("numeric adjacency skips gaps, isolates sections and lines, and counts only
   try {
     const middle = await findMilestoneNeighbours(source, id(100000));
     assert.deepEqual(
-      getFirstAsync.mock.calls.map(({ arguments: args }) => args),
+      getFirstAsync.mock.calls.map(
+        /** Convert fixture values to the comparison shape used by this test. */ ({
+          arguments: args,
+        }: test.MockFunctionCall<
+          (
+            sql: string,
+            ...bindings: (number | string)[]
+          ) => Promise<Record<
+            string,
+            import("node:sqlite").SQLOutputValue
+          > | null>,
+          Promise<Record<string, import("node:sqlite").SQLOutputValue> | null>,
+          [sql: string, ...bindings: (string | number)[]]
+        >): [sql: string, ...bindings: (string | number)[]] => args,
+      ),
       [
         [FIND_CURRENT_MILESTONE_QUERY, "001000", 1, 100000],
         [FIND_PREVIOUS_MILESTONE_QUERY, "001000", 1, 100000],
@@ -112,16 +132,30 @@ each([
   { position_in_section: 2, total: 1 },
   { position_in_section: 1.5, total: 3 },
   { position_in_section: 1, total: Infinity },
-])("rejects malformed section position metadata %p", (raw) => {
-  assert.throws(() => milestoneRowsToNeighbours(raw, null, null), {
-    message: new RegExp("Milestone section position result is invalid"),
-  });
-});
+])(
+  "rejects malformed section position metadata %p",
+  /** Require rejection of malformed section position metadata. */ function verifyRejectsMalformedSectionPositionMetadata(
+    raw:
+      | { position_in_section?: undefined; total?: undefined }
+      | { position_in_section: number; total: number },
+  ): void {
+    assert.throws(
+      /** Invoke the operation with the invalid input under test. */ ():
+        | import("../../src/typescript/domain/milestone-neighbours.ts").MilestoneNeighbours
+        | undefined => milestoneRowsToNeighbours(raw, null, null),
+      {
+        message: new RegExp("Milestone section position result is invalid"),
+      },
+    );
+  },
+);
 
-test("missing current records do not map unrelated neighbours", () => {
+test("missing current records do not map unrelated neighbours", /** Exercise the case where missing current records do not map unrelated neighbours. */ function verifyMissingCurrentRecordsDoNotMapUnrelated(): void {
   assert.equal(milestoneRowsToNeighbours(null, {}, {}), undefined);
   assert.throws(
-    () =>
+    /** Invoke the operation with the invalid input under test. */ ():
+      | import("../../src/typescript/domain/milestone-neighbours.ts").MilestoneNeighbours
+      | undefined =>
       milestoneRowsToNeighbours(
         {
           code_ligne: "001000",

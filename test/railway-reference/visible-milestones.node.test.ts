@@ -10,7 +10,7 @@ import {
 } from "../../src/typescript/reference/milestone-visibility-class.ts";
 import { milestoneFromDatabaseRow } from "../../src/typescript/reference/milestone-mapper.ts";
 
-test("viewport SQL includes boundary points and both sides of the antimeridian", async () => {
+test("viewport SQL includes boundary points and both sides of the antimeridian", /** Exercise the case where viewport SQL includes boundary points and both sides of the antimeridian. */ async function verifyViewportSQLIncludesBoundaryPointsAndBoth(): Promise<void> {
   const database = new DatabaseSync(":memory:");
   try {
     database.exec(
@@ -20,7 +20,7 @@ test("viewport SQL includes boundary points and both sides of the antimeridian",
       "INSERT INTO kilometric_points VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
     );
     const insert = {
-      run: (
+      run: /** Supply a deterministic response for the caller under test. */ (
         code: string,
         rank: number,
         position: number,
@@ -28,7 +28,7 @@ test("viewport SQL includes boundary points and both sides of the antimeridian",
         latitude: number,
         longitude: number,
         ordinal: number,
-      ) =>
+      ): import("node:sqlite").StatementResultingChanges =>
         statement.run(
           code,
           rank,
@@ -46,8 +46,12 @@ test("viewport SQL includes boundary points and both sides of the antimeridian",
     insert.run("002000", 1, 0, "000+000", 0, 179.5, 1);
     insert.run("002000", 1, 100, "000+100", 0, -179.5, 2);
     const adapter = {
-      getAllAsync: async (sql: string, ...params: number[]) =>
-        database.prepare(sql).all(...params),
+      getAllAsync:
+        /** Supply a deterministic response for the caller under test. */ async (
+          sql: string,
+          ...params: number[]
+        ): Promise<Record<string, import("node:sqlite").SQLOutputValue>[]> =>
+          database.prepare(sql).all(...params),
     } as unknown as Pick<RailwayReferenceDatabase, "getAllAsync">;
     const visible = await findVisibleMilestones(
       adapter,
@@ -55,7 +59,11 @@ test("viewport SQL includes boundary points and both sides of the antimeridian",
       MILESTONE_DISPLAY_CLASSES[1],
     );
     assert.deepEqual(
-      visible.map((point) => point.label),
+      visible.map(
+        /** Convert fixture values to the comparison shape used by this test. */ (
+          point: import("../../src/typescript/domain/milestone.ts").Milestone,
+        ): string => point.label,
+      ),
       ["000+000", "000+100"],
     );
     assert.deepEqual(visible[0].coordinates, { latitude: 45, longitude: 4 });
@@ -65,7 +73,11 @@ test("viewport SQL includes boundary points and both sides of the antimeridian",
       MILESTONE_DISPLAY_CLASSES[1],
     );
     assert.deepEqual(
-      wrapped.map((point) => point.id.value),
+      wrapped.map(
+        /** Convert fixture values to the comparison shape used by this test. */ (
+          point: import("../../src/typescript/domain/milestone.ts").Milestone,
+        ): string => point.id.value,
+      ),
       ["002000:1:0", "002000:1:100"],
     );
     assert.deepEqual(
@@ -124,32 +136,67 @@ test("viewport SQL includes boundary points and both sides of the antimeridian",
           .all(...bounds, interval);
         assert.deepEqual(
           points,
-          previousRows.map((row) => milestoneFromDatabaseRow(row, "baseline")),
+          previousRows.map(
+            /** Convert fixture values to the comparison shape used by this test. */ (
+              row: Record<string, import("node:sqlite").SQLOutputValue>,
+            ): import("../../src/typescript/domain/milestone.ts").Milestone =>
+              milestoneFromDatabaseRow(row, "baseline"),
+          ),
         );
       }
       const expected = [1, 100, 500, 1000].filter(
-        (position) => position % interval === 0,
+        /** Select the fixture entries that participate in this assertion. */ (
+          position: number,
+        ): boolean => position % interval === 0,
       );
       assert.deepEqual(
         ordinary
-          .filter((point) => point.lineCode === "003000")
-          .map((point) => point.positionMeters),
+          .filter(
+            /** Select the fixture entries that participate in this assertion. */ (
+              point: import("../../src/typescript/domain/milestone.ts").Milestone,
+            ): boolean => point.lineCode === "003000",
+          )
+          .map(
+            /** Convert fixture values to the comparison shape used by this test. */ (
+              point: import("../../src/typescript/domain/milestone.ts").Milestone,
+            ): number => point.positionMeters,
+          ),
         expected,
       );
       assert.deepEqual(
         crossing
-          .filter((point) => point.lineCode === "004000")
-          .map((point) => point.positionMeters),
+          .filter(
+            /** Select the fixture entries that participate in this assertion. */ (
+              point: import("../../src/typescript/domain/milestone.ts").Milestone,
+            ): boolean => point.lineCode === "004000",
+          )
+          .map(
+            /** Convert fixture values to the comparison shape used by this test. */ (
+              point: import("../../src/typescript/domain/milestone.ts").Milestone,
+            ): number => point.positionMeters,
+          ),
         expected,
       );
       assert.equal(
-        ordinary.find((point) => point.positionMeters === 0)?.label,
+        ordinary.find(
+          /** Set up or exercise this case for the surrounding assertion. */ (
+            point: import("../../src/typescript/domain/milestone.ts").Milestone,
+          ): boolean => point.positionMeters === 0,
+        )?.label,
         "000+000",
       );
       assert.deepEqual(
         ordinary
-          .filter((point) => point.lineCode === "005000")
-          .map((point) => point.label),
+          .filter(
+            /** Select the fixture entries that participate in this assertion. */ (
+              point: import("../../src/typescript/domain/milestone.ts").Milestone,
+            ): boolean => point.lineCode === "005000",
+          )
+          .map(
+            /** Convert fixture values to the comparison shape used by this test. */ (
+              point: import("../../src/typescript/domain/milestone.ts").Milestone,
+            ): string => point.label,
+          ),
         interval === 1 ? ["000+772"] : [],
       );
     }

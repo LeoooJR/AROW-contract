@@ -4,10 +4,12 @@ const MAX_NUMERIC_LINE_CODE = 10 ** LINE_CODE_LENGTH - 1;
 
 const CANONICAL_LINE_CODE = /^\d{6}$/;
 
+/** Check whether a line code is suitable for storage without normalization. */
 export function isCanonicalRailwayLineCode(value: unknown): value is string {
   return typeof value === "string" && CANONICAL_LINE_CODE.test(value);
 }
 
+/** Pad numeric source codes while requiring string codes to already be canonical. */
 export function canonicalRailwayLineCode(value: string | number): string {
   if (typeof value === "string") {
     if (isCanonicalRailwayLineCode(value)) {

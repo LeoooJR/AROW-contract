@@ -2,6 +2,7 @@ import type { MilestoneNeighbours } from "../domain/milestone-neighbours.ts";
 import { isPositiveInteger, isRecord } from "../value-validation.ts";
 import { milestoneFromDatabaseRow } from "./milestone-mapper.ts";
 
+/** Combine the current point's ordinal and adjacent results for section navigation. */
 export function milestoneRowsToNeighbours(
   currentRow: unknown | null,
   previous: unknown | null,

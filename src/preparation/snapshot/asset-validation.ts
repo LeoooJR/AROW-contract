@@ -20,6 +20,7 @@ export interface RailwayAssetValidationOptions {
   readonly geojsonPath?: string;
 }
 
+/** Extract the useful detail from a thrown value for asset diagnostics. */
 function errorMessage(cause: unknown): string | undefined {
   if (cause instanceof Error) {
     return cause.message;
@@ -29,6 +30,7 @@ function errorMessage(cause: unknown): string | undefined {
     : undefined;
 }
 
+/** Attach the original error and setup command to an asset validation failure. */
 export function validationFailure(asset: string, cause: unknown): Error {
   const message = errorMessage(cause);
   const detail = message === undefined ? "" : ` ${message}`;
@@ -38,10 +40,11 @@ export function validationFailure(asset: string, cause: unknown): Error {
   );
 }
 
+/** Validate the geometry file and its expected section count before opening SQLite. */
 function validateRailwayGeoJson(
   geojsonPath: string,
   expectedSnapshot: GenerationSummary,
-) {
+): readonly import("../../typescript/reference/geometry-types.ts").RailwaySectionWithGeometry[] {
   try {
     const value: unknown = JSON.parse(readFileSync(geojsonPath, "utf8"));
     const sections = parseRailwaySections(value);
@@ -56,6 +59,7 @@ function validateRailwayGeoJson(
   }
 }
 
+/** Check that the offline database and line geometry describe the same snapshot. */
 export function validateBundledRailwayAssets({
   databasePath = DEFAULT_RAILWAY_DATABASE_PATH,
   expectedSnapshot = EXPECTED_RAILWAY_SNAPSHOT,

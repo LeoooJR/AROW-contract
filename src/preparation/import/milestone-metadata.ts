@@ -3,6 +3,7 @@ import type { KilometricPointDatabaseRow } from "../../typescript/reference/reco
 import type { Milestone } from "./types.ts";
 import { milestoneVisibilityClassForPosition } from "../../typescript/reference/milestone-visibility-class.ts";
 
+/** Calculate section ordinals and display classes in ascending PK order. */
 export function milestoneRowsBySection(
   milestones: readonly Milestone[],
 ): ReadonlyMap<string, readonly KilometricPointDatabaseRow[]> {
@@ -14,23 +15,36 @@ export function milestoneRowsBySection(
     groups.set(id, group);
   }
 
-  return new Map(
-    [...groups].map(([id, group]) => [
-      id,
-      group
-        .sort((left, right) => left.positionMeters - right.positionMeters)
-        .map((milestone, index) => ({
-          code_ligne: milestone.code,
-          label: milestone.label,
-          latitude: milestone.latitude,
-          longitude: milestone.longitude,
-          position_in_section: index + 1,
-          visibility_class: milestoneVisibilityClassForPosition(
-            milestone.positionMeters,
-          ),
-          position_m: milestone.positionMeters,
-          rg_troncon: milestone.rank,
-        })),
-    ]),
-  );
+  const rowsBySection = new Map<
+    string,
+    readonly KilometricPointDatabaseRow[]
+  >();
+  for (const [id, group] of groups) {
+    rowsBySection.set(id, group.sort(comparePositions).map(toDatabaseRow));
+  }
+  return rowsBySection;
+}
+
+/** Assign section ordinals in exact PK order. */
+function comparePositions(left: Milestone, right: Milestone): number {
+  return left.positionMeters - right.positionMeters;
+}
+
+/** Add the one-based ordinal and visibility class required by reference queries. */
+function toDatabaseRow(
+  milestone: Milestone,
+  index: number,
+): KilometricPointDatabaseRow {
+  return {
+    code_ligne: milestone.code,
+    label: milestone.label,
+    latitude: milestone.latitude,
+    longitude: milestone.longitude,
+    position_in_section: index + 1,
+    visibility_class: milestoneVisibilityClassForPosition(
+      milestone.positionMeters,
+    ),
+    position_m: milestone.positionMeters,
+    rg_troncon: milestone.rank,
+  };
 }

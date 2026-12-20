@@ -19,7 +19,7 @@ const ROW = {
   rg_troncon: 2,
 };
 
-test("maps a validated row to a complete milestone without changing the row", () => {
+test("maps a validated row to a complete milestone without changing the row", /** Exercise the case where maps a validated row to a complete milestone without changing the row. */ function verifyMapsAValidatedRowToAComplete(): void {
   const row = Object.freeze({ ...ROW });
   const milestone = milestoneFromDatabaseRow(row, "lookup result");
   assert.ok(milestone instanceof Milestone);
@@ -39,13 +39,22 @@ each([
   { ...ROW, label: "98+000" },
   { ...ROW, latitude: 100 },
   { ...ROW, code_ligne: "invalid" },
-])("rejects malformed rows with the caller's diagnostic context", (row) => {
-  assert.throws(() => milestoneFromDatabaseRow(row, "lookup result"), {
-    message: new RegExp("Invalid milestone lookup result"),
-  });
-});
+])(
+  "rejects malformed rows with the caller's diagnostic context",
+  /** Require rejection of malformed rows with the caller's diagnostic context. */ function verifyRejectsMalformedRowsWithTheCallerS(
+    row,
+  ): void {
+    assert.throws(
+      /** Invoke the operation with the invalid input under test. */ (): Milestone =>
+        milestoneFromDatabaseRow(row, "lookup result"),
+      {
+        message: new RegExp("Invalid milestone lookup result"),
+      },
+    );
+  },
+);
 
-test("maps ordered endpoint rows through the same milestone conversion", () => {
+test("maps ordered endpoint rows through the same milestone conversion", /** Exercise the case where maps ordered endpoint rows through the same milestone conversion. */ function verifyMapsOrderedEndpointRowsThroughTheSame(): void {
   const bounds = milestoneRowsToBounds([
     ROW,
     { ...ROW, label: "100+000", position_m: 100_000, latitude: 46 },
@@ -57,7 +66,7 @@ test("maps ordered endpoint rows through the same milestone conversion", () => {
   assert.equal(bounds.last?.coordinates.latitude, 46);
 });
 
-test("preserves empty and single-point bounds", () => {
+test("preserves empty and single-point bounds", /** Verify that the implementation preserves empty and single-point bounds. */ function verifyPreservesEmptyAndSinglePointBounds(): void {
   assert.deepEqual(milestoneRowsToBounds([]), {
     first: undefined,
     last: undefined,
@@ -67,9 +76,10 @@ test("preserves empty and single-point bounds", () => {
   assert.equal(single.first, single.last);
 });
 
-test("reports invalid endpoint rows with section boundary context", () => {
+test("reports invalid endpoint rows with section boundary context", /** Exercise the case where reports invalid endpoint rows with section boundary context. */ function verifyReportsInvalidEndpointRowsWithSectionBoundary(): void {
   assert.throws(
-    () => milestoneRowsToBounds([ROW, { ...ROW, longitude: 200 }]),
+    /** Invoke the operation with the invalid input under test. */ (): import("../../src/typescript/domain/railway-milestone-bounds.ts").RailwayMilestoneBounds =>
+      milestoneRowsToBounds([ROW, { ...ROW, longitude: 200 }]),
     { message: new RegExp("Invalid milestone section boundary") },
   );
 });

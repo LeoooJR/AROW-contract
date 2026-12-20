@@ -42,15 +42,26 @@ const SECTION_RECORD = {
   type_ligne: "Ligne",
 };
 
-describe("railway reference database", () => {
-  test("rejects malformed viewport rows and preserves query failures", async () => {
+describe("railway reference database", /** Exercise railway reference database across its supported and rejected inputs. */ (): void => {
+  test("rejects malformed viewport rows and preserves query failures", /** Require rejection of malformed viewport rows and preserves query failures. */ async function verifyRejectsMalformedViewportRowsAndPreservesQuery(): Promise<void> {
     const bounds = [4, 45, 5, 46] as const;
     await assert.rejects(
       findVisibleMilestones(
         {
-          getAllAsync: mock.fn(async () => [
-            { ...MILESTONE_RECORD, latitude: 91 },
-          ]),
+          getAllAsync: mock.fn(
+            /** Supply a deterministic response for the caller under test. */ async (): Promise<
+              {
+                latitude: number;
+                code_ligne: string;
+                label: string;
+                longitude: number;
+                position_m: number;
+                position_in_section: number;
+                visibility_class: number;
+                rg_troncon: number;
+              }[]
+            > => [{ ...MILESTONE_RECORD, latitude: 91 }],
+          ),
         },
         bounds,
         [0, 1, 2],
@@ -61,18 +72,26 @@ describe("railway reference database", () => {
     await assert.rejects(
       findVisibleMilestones(
         {
-          getAllAsync: mock.fn(async () => {
-            throw error;
-          }),
+          getAllAsync: mock.fn(
+            /** Supply a deterministic response for the caller under test. */ async (): Promise<never> => {
+              throw error;
+            },
+          ),
         },
         bounds,
         [0, 1, 2],
       ),
-      (actual) => actual === error,
+      /** Invoke the operation with the invalid input under test. */ (
+        actual: unknown,
+      ): boolean => actual === error,
     );
   });
-  test("executes and converts searchable railway loading", async () => {
-    const getAllAsync = mock.fn(async () => [SECTION_RECORD]);
+  test("executes and converts searchable railway loading", /** Exercise the case where executes and converts searchable railway loading. */ async (): Promise<void> => {
+    const getAllAsync = mock.fn(
+      /** Supply a deterministic response for the caller under test. */ async () => [
+        SECTION_RECORD,
+      ],
+    );
     const railways = await loadSearchableRailways({ getAllAsync });
 
     assert.equal(railways[0]?.code, "893000");
@@ -81,20 +100,33 @@ describe("railway reference database", () => {
     ]);
   });
 
-  test("rejects malformed searchable railway rows with their row index", async () => {
+  test("rejects malformed searchable railway rows with their row index", /** Require rejection of malformed searchable railway rows with their row index. */ async function verifyRejectsMalformedSearchableRailwayRowsWithTheir(): Promise<void> {
     await assert.rejects(
       loadSearchableRailways({
-        getAllAsync: mock.fn(async () => [
-          SECTION_RECORD,
-          { ...SECTION_RECORD, minimum_position_m: -1 },
-        ]),
+        getAllAsync: mock.fn(
+          /** Supply a deterministic response for the caller under test. */ async () => [
+            SECTION_RECORD,
+            { ...SECTION_RECORD, minimum_position_m: -1 },
+          ],
+        ),
       }),
       { message: new RegExp("Invalid searchable railway section at row 1") },
     );
   });
 
-  test("binds the exact composite milestone lookup", async () => {
-    const getFirstAsync = mock.fn(async () => MILESTONE_RECORD);
+  test("binds the exact composite milestone lookup", /** Exercise the case where binds the exact composite milestone lookup. */ async (): Promise<void> => {
+    const getFirstAsync = mock.fn(
+      /** Supply a deterministic response for the caller under test. */ async (): Promise<{
+        code_ligne: string;
+        label: string;
+        latitude: number;
+        longitude: number;
+        position_m: number;
+        position_in_section: number;
+        visibility_class: number;
+        rg_troncon: number;
+      }> => MILESTONE_RECORD,
+    );
     const milestone = await findMilestone(
       { getFirstAsync },
       new MilestoneId(new RailwaySectionId("893000", 1), 509_000),
@@ -109,20 +141,37 @@ describe("railway reference database", () => {
     ]);
   });
 
-  test("returns undefined for an unavailable exact point", async () => {
+  test("returns undefined for an unavailable exact point", /** Verify that the implementation returns undefined for an unavailable exact point. */ async function verifyReturnsUndefinedForAnUnavailableExactPoint(): Promise<void> {
     assert.equal(
       await findMilestone(
-        { getFirstAsync: mock.fn(async () => null) },
+        {
+          getFirstAsync: mock.fn(
+            /** Supply a deterministic response for the caller under test. */ async (): Promise<null> =>
+              null,
+          ),
+        },
         new MilestoneId(new RailwaySectionId("893000", 1), 508_500),
       ),
       undefined,
     );
   });
 
-  test("rejects malformed query rows with their adapter context", async () => {
+  test("rejects malformed query rows with their adapter context", /** Require rejection of malformed query rows with their adapter context. */ async function verifyRejectsMalformedQueryRowsWithTheirAdapter(): Promise<void> {
     await assert.rejects(
       findMilestone(
-        { getFirstAsync: async () => ({ ...MILESTONE_RECORD, label: null }) },
+        {
+          getFirstAsync:
+            /** Supply a deterministic response for the caller under test. */ async (): Promise<{
+              label: null;
+              code_ligne: string;
+              latitude: number;
+              longitude: number;
+              position_m: number;
+              position_in_section: number;
+              visibility_class: number;
+              rg_troncon: number;
+            }> => ({ ...MILESTONE_RECORD, label: null }),
+        },
         new MilestoneId(new RailwaySectionId("893000", 1), 509_000),
       ),
       /Invalid milestone lookup result/,

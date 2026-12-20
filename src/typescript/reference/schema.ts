@@ -32,6 +32,7 @@ export interface RailwayReferenceTableDescriptor<
   readonly withoutRowId: boolean;
 }
 
+/** Define a column and the constraints shared by SQLite creation and validation. */
 function column<const Name extends string>(
   descriptor: Omit<RailwayReferenceColumnDescriptor<Name>, "checks"> & {
     readonly checks?: readonly string[];
@@ -43,6 +44,7 @@ function column<const Name extends string>(
   });
 }
 
+/** Describe a relationship required by the railway tables. */
 function foreignKey(
   descriptor: RailwayReferenceForeignKeyDescriptor,
 ): RailwayReferenceForeignKeyDescriptor {
@@ -53,6 +55,7 @@ function foreignKey(
   });
 }
 
+/** Record the ordered table structure used to generate and verify DDL. */
 function table<
   const Name extends string,
   const Columns extends readonly RailwayReferenceColumnDescriptor[],
@@ -259,6 +262,7 @@ export const KILOMETRIC_POINTS_TABLE = table({
 type ColumnName<Table extends RailwayReferenceTableDescriptor> =
   Table["columns"][number]["name"];
 
+/** Fail during schema construction when a query names a column the table does not define. */
 export function tableColumn<
   Table extends RailwayReferenceTableDescriptor,
   Name extends ColumnName<Table>,
@@ -267,7 +271,9 @@ export function tableColumn<
   name: Name,
 ): Extract<Table["columns"][number], { name: Name }> {
   const descriptor = tableDescriptor.columns.find(
-    (candidate) => candidate.name === name,
+    /** Find the schema descriptor or result required for validation. */ (
+      candidate: RailwayReferenceColumnDescriptor<string>,
+    ): boolean => candidate.name === name,
   );
   if (descriptor === undefined) {
     throw new Error(`Unknown column ${name} on ${tableDescriptor.name}`);
@@ -275,17 +281,26 @@ export function tableColumn<
   return descriptor as Extract<Table["columns"][number], { name: Name }>;
 }
 
+/** Preserve the declared component order of a table's primary key. */
 export function primaryKeyColumns<
   Table extends RailwayReferenceTableDescriptor,
 >(tableDescriptor: Table): readonly Table["columns"][number][] {
   return [...tableDescriptor.columns]
-    .filter((descriptor) => descriptor.primaryKeyPosition !== undefined)
+    .filter(
+      /** Select the columns declared as components of the primary key. */ (
+        descriptor: RailwayReferenceColumnDescriptor<string>,
+      ): boolean => descriptor.primaryKeyPosition !== undefined,
+    )
     .sort(
-      (left, right) =>
+      /** Order key components by their declared positions. */ (
+        left: RailwayReferenceColumnDescriptor<string>,
+        right: RailwayReferenceColumnDescriptor<string>,
+      ): number =>
         (left.primaryKeyPosition ?? 0) - (right.primaryKeyPosition ?? 0),
     );
 }
 
+/** Build a checked SQL column reference with an optional table alias. */
 export function columnReference<
   Table extends RailwayReferenceTableDescriptor,
   Name extends ColumnName<Table>,
@@ -294,15 +309,21 @@ export function columnReference<
   return alias === undefined ? columnName : `${alias}.${columnName}`;
 }
 
+/** Build a query projection using only declared table fields. */
 export function projection<
   Table extends RailwayReferenceTableDescriptor,
   Name extends ColumnName<Table>,
 >(tableDescriptor: Table, names: readonly Name[], alias?: string): string {
   return names
-    .map((name) => columnReference(tableDescriptor, name, alias))
+    .map(
+      /** Qualify each selected column against the table descriptor. */ (
+        name: Name,
+      ): string => columnReference(tableDescriptor, name, alias),
+    )
     .join(", ");
 }
 
+/** Render the column definition and its local constraints in the generated DDL. */
 function columnSql(descriptor: RailwayReferenceColumnDescriptor): string {
   const required = descriptor.nullable ? "" : " NOT NULL";
   const firstLine = `    ${descriptor.name} ${descriptor.type}${required}`;
@@ -310,36 +331,60 @@ function columnSql(descriptor: RailwayReferenceColumnDescriptor): string {
     return firstLine;
   }
 
-  const checks = descriptor.checks.map((check) => `CHECK (${check})`).join(" ");
+  const checks = descriptor.checks
+    .map(
+      /** Render each column check in SQLite syntax. */ (
+        check: string,
+      ): string => `CHECK (${check})`,
+    )
+    .join(" ");
   return descriptor.checkLayout === "continuation"
     ? `${firstLine}\n      ${checks}`
     : `${firstLine} ${checks}`;
 }
 
+/** Render the canonical SQLite table definition used by both packages. */
 export function createTableSql(
   tableDescriptor: RailwayReferenceTableDescriptor,
 ): string {
   const primaryKey = primaryKeyColumns(tableDescriptor)
-    .map(({ name }) => name)
+    .map(
+      /** Select the column names in their declared key order. */ ({
+        name,
+      }: RailwayReferenceColumnDescriptor<string>): string => name,
+    )
     .join(", ");
   const elements = [
     ...tableDescriptor.columns.map(columnSql),
-    ...tableDescriptor.checks.map((check) => `    ${check}`),
+    ...tableDescriptor.checks.map(
+      /** Indent table constraints with the other column definitions. */ (
+        check: string,
+      ): string => `    ${check}`,
+    ),
     `    PRIMARY KEY (${primaryKey})`,
     ...tableDescriptor.foreignKeys.map(
-      (descriptor) =>
+      /** Render the reference and its optional deferred constraint in SQLite syntax. */ (
+        descriptor: RailwayReferenceForeignKeyDescriptor,
+      ): string =>
         `    FOREIGN KEY (${descriptor.columns.join(", ")})\n      REFERENCES ${descriptor.referencedTableName}(${descriptor.referencedColumns.join(", ")})${descriptor.deferred ? " DEFERRABLE INITIALLY DEFERRED" : ""}`,
     ),
   ];
   const body = elements
-    .map((element, index) =>
-      index === elements.length - 1 ? element : `${element},`,
+    .map(
+      /** Add separators between column definitions and constraints. */ (
+        element: string,
+        index: number,
+      ): string => (index === elements.length - 1 ? element : `${element},`),
     )
     .join("\n");
   const options = [
     tableDescriptor.strict ? "STRICT" : undefined,
     tableDescriptor.withoutRowId ? "WITHOUT ROWID" : undefined,
-  ].filter((option): option is string => option !== undefined);
+  ].filter(
+    /** Keep only enabled SQLite table options. */ (
+      option: string | undefined,
+    ): option is string => option !== undefined,
+  );
 
   return `\n  CREATE TABLE ${tableDescriptor.name} (\n${body}\n  )${options.length === 0 ? "" : ` ${options.join(", ")}`};\n`;
 }

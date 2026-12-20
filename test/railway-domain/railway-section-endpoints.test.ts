@@ -4,7 +4,7 @@ import { each } from "../cases.ts";
 
 import { areValidRecordedSectionEndpoints } from "../../src/typescript/domain/railway-section-endpoints.ts";
 
-describe("recorded section endpoints", () => {
+describe("recorded section endpoints", /** Exercise recorded section endpoints across its supported and rejected inputs. */ function registerRecordedSectionEndpoints(): void {
   each([
     [0, null, null],
     [1, 0, 0],
@@ -12,9 +12,19 @@ describe("recorded section endpoints", () => {
     [2, 0, 1_000],
     [14, 136_772, 137_980],
     [2, 1_000, 1_000],
-  ])("accepts count %s with endpoints %s and %s", (count, first, last) => {
-    assert.equal(areValidRecordedSectionEndpoints([first, last], count), true);
-  });
+  ])(
+    "accepts count %s with endpoints %s and %s",
+    /** Require support for count. */ function verifyAcceptsCount(
+      count: number | null,
+      first: number | null,
+      last: number | null,
+    ): void {
+      assert.equal(
+        areValidRecordedSectionEndpoints([first, last], count),
+        true,
+      );
+    },
+  );
 
   each([
     [0, undefined, undefined],
@@ -34,7 +44,17 @@ describe("recorded section endpoints", () => {
     [2, 1_000, 0],
     [-1, null, null],
     [1.5, 0, 1_000],
-  ])("rejects count %s with endpoints %s and %s", (count, first, last) => {
-    assert.equal(areValidRecordedSectionEndpoints([first, last], count), false);
-  });
+  ])(
+    "rejects count %s with endpoints %s and %s",
+    /** Require rejection of count. */ function verifyRejectsCount(
+      count: string | number | null | undefined,
+      first: string | number | null | undefined,
+      last: string | number | null | undefined,
+    ): void {
+      assert.equal(
+        areValidRecordedSectionEndpoints([first, last], count),
+        false,
+      );
+    },
+  );
 });

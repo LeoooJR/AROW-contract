@@ -1,5 +1,11 @@
+import { METRES_PER_KILOMETRE } from "../domain/kilometric-position.ts";
+
+const HALF_KILOMETRE_METRES = 500;
+const HECTOMETRE_METRES = 100;
+
 export type MilestoneVisibilityClass = 0 | 1 | 2 | 3;
 
+/** Reject display classes outside the packaged map zoom policy. */
 export function isMilestoneVisibilityClass(
   value: unknown,
 ): value is MilestoneVisibilityClass {
@@ -10,9 +16,9 @@ export function isMilestoneVisibilityClass(
 export function milestoneVisibilityClassForPosition(
   positionMeters: number,
 ): MilestoneVisibilityClass {
-  if (positionMeters % 1000 === 0) return 0;
-  if (positionMeters % 500 === 0) return 1;
-  if (positionMeters % 100 === 0) return 2;
+  if (positionMeters % METRES_PER_KILOMETRE === 0) return 0;
+  if (positionMeters % HALF_KILOMETRE_METRES === 0) return 1;
+  if (positionMeters % HECTOMETRE_METRES === 0) return 2;
   return 3;
 }
 

@@ -4,6 +4,7 @@ import { Milestone } from "../domain/milestone.ts";
 import type { RailwayMilestoneBounds } from "../domain/railway-milestone-bounds.ts";
 import { decodeKilometricPointDatabaseRow } from "./records.ts";
 
+/** Build a domain point from a validated SQL result. */
 export function milestoneFromDatabaseRow(
   value: unknown,
   context: string,
@@ -19,11 +20,14 @@ export function milestoneFromDatabaseRow(
   });
 }
 
+/** Use the first and last query results as the section's recorded boundaries. */
 export function milestoneRowsToBounds(
   rows: readonly unknown[],
 ): RailwayMilestoneBounds {
-  const points = rows.map((row) =>
-    milestoneFromDatabaseRow(row, "section boundary"),
+  const points = rows.map(
+    /** Decode each endpoint row before constructing the recorded bounds. */ (
+      row: unknown,
+    ): Milestone => milestoneFromDatabaseRow(row, "section boundary"),
   );
   return { first: points[0], last: points.at(-1) };
 }

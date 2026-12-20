@@ -14,7 +14,17 @@ const geojson = '{"type":"FeatureCollection","features":[]}';
 const reportName = "railway_reference.import-report.json";
 const lockName = ".railway-database-install.lock";
 
-function resource(name: string, value: string) {
+/** Prepare the resource used by the surrounding test cases. */
+function resource(
+  name: string,
+  value: string,
+): {
+  name: string;
+  url: string;
+  sha256: string;
+  maxBytes: number;
+  timeoutMs: number;
+} {
   return {
     name,
     url: `https://example.test/${name}`,
@@ -24,6 +34,7 @@ function resource(name: string, value: string) {
   };
 }
 
+/** Prepare the options used by the surrounding test cases. */
 function options(directory: string) {
   return {
     databasePath: join(directory, "reference.sqlite"),
@@ -41,15 +52,24 @@ function options(directory: string) {
       railwaySectionCount: 1,
       skippedMilestoneCount: 0,
     },
-    fetchImplementation: async (url: string | URL) =>
-      new Response(String(url).endsWith(".csv") ? csv : geojson),
-    logger: { log() {}, warn() {} },
+    fetchImplementation:
+      /** Supply a deterministic response for the caller under test. */ async (
+        url: string | URL,
+      ): Promise<import("undici-types").Response> =>
+        new Response(String(url).endsWith(".csv") ? csv : geojson),
+    logger: {
+      /** Prepare the log used by the surrounding test cases. */ log(): void {},
+      /** Prepare the warn used by the surrounding test cases. */ warn(): void {},
+    },
   };
 }
 
-test("rejects aliased destinations before touching the previous assets", async (t) => {
+test("rejects aliased destinations before touching the previous assets", /** Require rejection of aliased destinations before touching the previous assets. */ async function verifyRejectsAliasedDestinationsBeforeTouchingThePrevious(t: test.TestContext): Promise<void> {
   const directory = fs.mkdtempSync(join(tmpdir(), "arow-install-"));
-  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  t.after(
+    /** Release the fixture resources when the case finishes. */ (): void =>
+      fs.rmSync(directory, { recursive: true, force: true }),
+  );
   const config = options(directory);
   fs.writeFileSync(config.databasePath, "previous database");
   fs.writeFileSync(join(directory, reportName), "previous report");
@@ -74,9 +94,12 @@ test("rejects aliased destinations before touching the previous assets", async (
   );
 });
 
-test("rolls back remaining assets and retains the original when one restore fails", async (t) => {
+test("rolls back remaining assets and retains the original when one restore fails", /** Exercise the case where rolls back remaining assets and retains the original when one restore fails. */ async function verifyRollsBackRemainingAssetsAndRetainsThe(t: test.TestContext): Promise<void> {
   const directory = fs.mkdtempSync(join(tmpdir(), "arow-install-"));
-  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  t.after(
+    /** Release the fixture resources when the case finishes. */ (): void =>
+      fs.rmSync(directory, { recursive: true, force: true }),
+  );
   const config = options(directory);
   const reportPath = join(directory, reportName);
   for (const file of [config.databasePath, config.geojsonPath, reportPath]) {
@@ -85,21 +108,33 @@ test("rolls back remaining assets and retains the original when one restore fail
   const publishError = new Error("publish failed");
   const rollbackError = new Error("rollback failed");
   const rename = fs.renameSync;
-  const mock = t.mock.method(fs, "renameSync", (from, to) => {
-    if (basename(String(from)) === "railway_reference.generated")
-      throw publishError;
-    if (basename(String(from)) === "backup-1-railways.geojson")
-      throw rollbackError;
-    return rename(from, to);
-  });
+  const mock = t.mock.method(
+    fs,
+    "renameSync",
+    /** Set up or exercise this case for the surrounding assertion. */ (
+      from,
+      to,
+    ): void => {
+      if (basename(String(from)) === "railway_reference.generated")
+        throw publishError;
+      if (basename(String(from)) === "backup-1-railways.geojson")
+        throw rollbackError;
+      return rename(from, to);
+    },
+  );
   syncBuiltinESMExports();
   try {
-    await assert.rejects(setupRailwayDatabase(config), (error) => {
-      assert.ok(error instanceof AggregateError);
-      assert.match(error.message, /Backups retained/);
-      assert.deepEqual(error.errors, [publishError, rollbackError]);
-      return true;
-    });
+    await assert.rejects(
+      setupRailwayDatabase(config),
+      /** Invoke the operation with the invalid input under test. */ (
+        error: unknown,
+      ): true => {
+        assert.ok(error instanceof AggregateError);
+        assert.match(error.message, /Backups retained/);
+        assert.deepEqual(error.errors, [publishError, rollbackError]);
+        return true;
+      },
+    );
   } finally {
     mock.mock.restore();
     syncBuiltinESMExports();
@@ -111,7 +146,11 @@ test("rolls back remaining assets and retains the original when one restore fail
   assert.equal(fs.readFileSync(reportPath, "utf8"), reportName);
   const workspace = fs
     .readdirSync(directory)
-    .find((name) => name.startsWith(".railway-database-") && name !== lockName);
+    .find(
+      /** Set up or exercise this case for the surrounding assertion. */ (
+        name: string,
+      ): boolean => name.startsWith(".railway-database-") && name !== lockName,
+    );
   assert.ok(workspace);
   assert.equal(
     fs.readFileSync(
@@ -123,9 +162,12 @@ test("rolls back remaining assets and retains the original when one restore fail
   assert.ok(fs.existsSync(join(directory, lockName)));
 });
 
-test("a second writer fails while the publication directory is locked", async (t) => {
+test("a second writer fails while the publication directory is locked", /** Exercise the case where a second writer fails while the publication directory is locked. */ async function verifyASecondWriterFailsWhileThePublication(t: test.TestContext): Promise<void> {
   const directory = fs.mkdtempSync(join(tmpdir(), "arow-install-"));
-  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  t.after(
+    /** Release the fixture resources when the case finishes. */ (): void =>
+      fs.rmSync(directory, { recursive: true, force: true }),
+  );
   const config = options(directory);
   fs.mkdirSync(join(directory, lockName));
   fs.writeFileSync(config.databasePath, "previous database");

@@ -20,10 +20,16 @@ each<readonly [GeographicBounds, boolean]>([
   [[4, -Infinity, 5, 46], false],
   [[4, 45, Infinity, 46], false],
   [[4, 45, 5, NaN], false],
-])("validates viewport bounds %j as %s", (bounds, expected) => {
-  assert.equal(hasValidViewportBounds(bounds), expected);
-  if (!expected) assert.equal(normalizedViewportBounds(bounds), undefined);
-});
+])(
+  "validates viewport bounds %j as %s",
+  /** Set up or exercise this case for the surrounding assertion. */ (
+    bounds: GeographicBounds,
+    expected: boolean,
+  ): void => {
+    assert.equal(hasValidViewportBounds(bounds), expected);
+    if (!expected) assert.equal(normalizedViewportBounds(bounds), undefined);
+  },
+);
 
 each<readonly [GeographicBounds, GeographicBounds]>([
   [
@@ -38,6 +44,12 @@ each<readonly [GeographicBounds, GeographicBounds]>([
     [-540, -90, 540, 90],
     [-180, -90, 180, 90],
   ],
-])("normalizes viewport bounds %j to %j", (bounds, expected) => {
-  assert.deepEqual(normalizedViewportBounds(bounds), expected);
-});
+])(
+  "normalizes viewport bounds %j to %j",
+  /** Set up or exercise this case for the surrounding assertion. */ (
+    bounds: GeographicBounds,
+    expected: GeographicBounds,
+  ): void => {
+    assert.deepEqual(normalizedViewportBounds(bounds), expected);
+  },
+);

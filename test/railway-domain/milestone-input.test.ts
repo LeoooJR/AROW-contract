@@ -10,7 +10,8 @@ import {
   validateMilestoneInput,
 } from "../../src/typescript/domain/milestone-input.ts";
 
-function createSection() {
+/** Prepare the create section used by the surrounding test cases. */
+function createSection(): import("../../src/typescript/domain/railway-section.ts").RailwaySection {
   return new Railway({
     code: "893000",
     name: "Ligne test",
@@ -29,8 +30,8 @@ function createSection() {
   }).sections[0];
 }
 
-describe("milestone input", () => {
-  test("parses pasted production PK values", () => {
+describe("milestone input", /** Exercise milestone input across its supported and rejected inputs. */ function registerMilestoneInput(): void {
+  test("parses pasted production PK values", /** Verify that the implementation parses pasted production PK values. */ function verifyParsesPastedProductionPKValues(): void {
     assert.deepEqual(parsePastedMilestone("PK 509+000"), {
       kilometer: "509",
       metric: "000",
@@ -38,7 +39,7 @@ describe("milestone input", () => {
     assert.equal(parsePastedMilestone("509+00"), undefined);
   });
 
-  test("validates complete inputs against section bounds", () => {
+  test("validates complete inputs against section bounds", /** Verify that the implementation validates complete inputs against section bounds. */ function verifyValidatesCompleteInputsAgainstSectionBounds(): void {
     const section = createSection();
     assert.notEqual(section, undefined);
     assert.deepEqual(
@@ -69,7 +70,7 @@ describe("milestone input", () => {
     );
   });
 
-  test("preserves pasted PK text and the range error for oversized inputs", () => {
+  test("preserves pasted PK text and the range error for oversized inputs", /** Verify that the implementation preserves pasted PK text and the range error for oversized inputs. */ function verifyPreservesPastedPKTextAndTheRange(): void {
     const kilometer = "9007199254740";
     assert.deepEqual(parsePastedMilestone(`${kilometer}+992`), {
       kilometer,
@@ -83,7 +84,7 @@ describe("milestone input", () => {
     );
   });
 
-  test("does not resolve sections without milestone availability", () => {
+  test("does not resolve sections without milestone availability", /** Verify that the implementation does not resolve sections without milestone availability. */ function verifyDoesNotResolveSectionsWithoutMilestoneAvailability(): void {
     const section = new Railway({
       code: "008000",
       name: "Ligne 008000",
@@ -99,7 +100,7 @@ describe("milestone input", () => {
   });
 });
 
-test("starts at the minimum, preserves supplied metres, and steps the numeric kilometre", () => {
+test("starts at the minimum, preserves supplied metres, and steps the numeric kilometre", /** Exercise the case where starts at the minimum, preserves supplied metres, and steps the numeric kilometre. */ function verifyStartsAtTheMinimumPreservesSuppliedMetres(): void {
   const range = {
     minimumLabel: "499+752",
     minimumPositionMeters: 499_752,

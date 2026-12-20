@@ -7,6 +7,7 @@ export type GeographicBounds = readonly [
   north: number,
 ];
 
+/** Normalize wrapped map bounds while retaining full-world coverage. */
 export function normalizedViewportBounds(
   bounds: GeographicBounds,
 ): GeographicBounds | undefined {
@@ -16,6 +17,7 @@ export function normalizedViewportBounds(
   return [normalizeLongitude(west), south, normalizeLongitude(east), north];
 }
 
+/** Reject invalid latitudes and non-finite viewport coordinates before a map query. */
 export function hasValidViewportBounds(bounds: GeographicBounds): boolean {
   const [, south, , north] = bounds;
   return (

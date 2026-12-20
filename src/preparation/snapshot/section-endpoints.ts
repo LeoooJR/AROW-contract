@@ -19,10 +19,13 @@ export const FIND_INVALID_RECORDED_ENDPOINTS = `
 export const SELECT_TABLE_DDL =
   "SELECT sql FROM sqlite_schema WHERE type = 'table' AND name = ?";
 
+/** Check both recorded endpoints and the schema constraints that protect them. */
 export function validateSectionEndpoints(database: DatabaseSync): void {
   // PRAGMA foreign_key_list does not expose whether a constraint is deferred.
-  const normalize = (sql: string) =>
-    sql.replace(/\s+/g, " ").trim().replace(/;$/, "");
+  const normalize =
+    /** Ignore formatting differences when comparing SQLite DDL. */ (
+      sql: string,
+    ): string => sql.replace(/\s+/g, " ").trim().replace(/;$/, "");
   for (const table of [RAILWAY_SECTIONS_TABLE, KILOMETRIC_POINTS_TABLE]) {
     const row = database
       .prepare(

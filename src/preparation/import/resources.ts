@@ -11,6 +11,7 @@ import type {
   RailwayResources,
 } from "./types.ts";
 
+/** Use the direct Drive endpoint for pinned source files. */
 function googleDriveDownloadUrl(fileId: string): string {
   const url = new URL("https://drive.usercontent.google.com/download");
   url.searchParams.set("id", fileId);
@@ -19,6 +20,7 @@ function googleDriveDownloadUrl(fileId: string): string {
   return url.href;
 }
 
+/** Allow a source to supply its own URL while supporting the pinned Drive sources. */
 function resourceDownloadUrl(resource: RailwayResource): string {
   if (resource.url !== undefined) {
     return resource.url;
@@ -43,6 +45,7 @@ export const RAILWAY_RESOURCES: RailwayResources = Object.freeze({
   }),
 });
 
+/** Reject invalid limits before opening the response or destination. */
 function validateDownloadLimits(resource: RailwayResource): void {
   if (!Number.isSafeInteger(resource.maxBytes) || resource.maxBytes <= 0) {
     throw new Error(
@@ -60,6 +63,7 @@ function validateDownloadLimits(resource: RailwayResource): void {
   }
 }
 
+/** Attach the source name to network failures so they identify the affected file. */
 async function fetchDownloadResponse(
   resource: RailwayResource,
   url: string,
@@ -73,6 +77,7 @@ async function fetchDownloadResponse(
   }
 }
 
+/** Reject rejected responses and Drive interstitials before writing to disk. */
 function validateDownloadResponse(
   resource: RailwayResource,
   response: Response,
@@ -95,13 +100,19 @@ function validateDownloadResponse(
   return response.body;
 }
 
+/** Measure and hash bytes as they pass to disk so size limits apply during download. */
 function createBoundedHashingStream(
   resource: RailwayResource,
   hash: Hash,
 ): Transform {
   let downloadedBytes = 0;
   return new Transform({
-    transform(chunk: Uint8Array, _encoding, callback) {
+    /** Enforce the byte limit before hashing and forwarding the next chunk. */
+    transform(
+      chunk: Uint8Array,
+      _encoding: BufferEncoding,
+      callback: import("node:stream").TransformCallback,
+    ): void {
       if (chunk.byteLength > resource.maxBytes - downloadedBytes) {
         callback(
           new Error(
@@ -117,6 +128,7 @@ function createBoundedHashingStream(
   });
 }
 
+/** Require the downloaded bytes to match the pinned source. */
 function validateDownloadChecksum(
   resource: RailwayResource,
   actualChecksum: string,
@@ -128,6 +140,7 @@ function validateDownloadChecksum(
   }
 }
 
+/** Download into a new destination and remove partial output if verification fails. */
 export async function downloadResource(
   resource: RailwayResource,
   destinationPath: string,
@@ -141,7 +154,8 @@ export async function downloadResource(
     `${resource.name}: download timed out after ${resource.timeoutMs} ms`,
   );
   const deadline = setTimeout(
-    () => controller.abort(timeoutError),
+    /** Abort the request and writing pipeline when the download deadline elapses. */ (): void =>
+      controller.abort(timeoutError),
     resource.timeoutMs,
   );
   let response: Response | undefined;
@@ -155,38 +169,80 @@ export async function downloadResource(
     );
     const body = validateDownloadResponse(resource, response);
 
-    const hash = createHash("sha256");
-    const hashingStream = createBoundedHashingStream(resource, hash);
-
     controller.signal.throwIfAborted();
     const fd = openSync(destinationPath, "wx");
     ownsDestination = true;
-    await pipeline(
-      // DOM and Node declarations differ on BYOB reader types for the same stream.
-      Readable.fromWeb(body as NodeReadableStream<Uint8Array>),
-      hashingStream,
-      createWriteStream(destinationPath, { fd, autoClose: true }),
-      { signal: controller.signal },
+    await writeVerifiedResponse(
+      resource,
+      destinationPath,
+      fd,
+      body,
+      controller.signal,
     );
-    validateDownloadChecksum(resource, hash.digest("hex"));
   } catch (cause) {
-    const timedOut = controller.signal.reason === timeoutError;
+    const failure =
+      controller.signal.reason === timeoutError ? timeoutError : cause;
     controller.abort(cause);
-    if (
-      response?.body !== null &&
-      response?.body !== undefined &&
-      !response.body.locked
-    ) {
-      await response.body.cancel().catch(() => undefined);
-    }
-    if (ownsDestination) {
-      rmSync(destinationPath, { force: true });
-    }
-    if (timedOut) {
-      throw timeoutError;
-    }
-    throw cause;
+    throw await cleanUpFailedDownload(
+      failure,
+      response?.body ?? null,
+      ownsDestination ? destinationPath : undefined,
+    );
   } finally {
     clearTimeout(deadline);
   }
+}
+
+/** Stream the body into an owned file and verify its pinned checksum. */
+async function writeVerifiedResponse(
+  resource: RailwayResource,
+  destinationPath: string,
+  fd: number,
+  body: NonNullable<Response["body"]>,
+  signal: AbortSignal,
+): Promise<void> {
+  const hash = createHash("sha256");
+  await pipeline(
+    // DOM and Node declarations differ on BYOB reader types for the same stream.
+    Readable.fromWeb(body as NodeReadableStream<Uint8Array>),
+    createBoundedHashingStream(resource, hash),
+    createWriteStream(destinationPath, { fd, autoClose: true }),
+    { signal },
+  );
+  validateDownloadChecksum(resource, hash.digest("hex"));
+}
+
+/** Keep the primary failure and report any independent cleanup failures with it. */
+async function cleanUpFailedDownload(
+  failure: unknown,
+  body: Response["body"],
+  partialPath: string | undefined,
+): Promise<unknown> {
+  const cleanupFailures: unknown[] = [];
+  if (body !== null && !body.locked) {
+    try {
+      await body.cancel();
+    } catch (error) {
+      if (
+        error !== failure &&
+        !(error instanceof DOMException && error.name === "AbortError")
+      ) {
+        cleanupFailures.push(error);
+      }
+    }
+  }
+  if (partialPath !== undefined) {
+    try {
+      rmSync(partialPath, { force: true });
+    } catch (error) {
+      cleanupFailures.push(error);
+    }
+  }
+  if (cleanupFailures.length === 0) return failure;
+  const message = failure instanceof Error ? failure.message : String(failure);
+  return new AggregateError(
+    [failure, ...cleanupFailures],
+    `${message}; download cleanup failed`,
+    { cause: failure },
+  );
 }
