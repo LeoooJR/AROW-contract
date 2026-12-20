@@ -65,10 +65,8 @@ def _adjacent_cased(characters: str, index: int, direction: int) -> bool:
     return False
 
 
-def normalize_search_text(value: str) -> str:
-    characters = "".join(
-        c for c in decomposed_search_text(value) if not 0x0300 <= ord(c) <= 0x036F
-    )
+def _normalize_decomposed_search_text(decomposed: str) -> str:
+    characters = "".join(c for c in decomposed if not 0x0300 <= ord(c) <= 0x036F)
     return "".join(
         "ς"
         if c == "Σ"
@@ -79,8 +77,13 @@ def normalize_search_text(value: str) -> str:
     ).strip(JS_WHITESPACE)
 
 
+def normalize_search_text(value: str) -> str:
+    return _normalize_decomposed_search_text(decomposed_search_text(value))
+
+
 def _name_key(railway: Railway) -> tuple[str, str]:
-    return normalize_search_text(railway.name), decomposed_search_text(railway.name)
+    decomposed = decomposed_search_text(railway.name)
+    return _normalize_decomposed_search_text(decomposed), decomposed
 
 
 def sort_railways_by_name(railways: Sequence[Railway]) -> list[Railway]:

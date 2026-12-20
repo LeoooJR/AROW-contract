@@ -1,4 +1,5 @@
 import type { Railway } from "../domain/railway.ts";
+import { normalizeDecomposedSearchText } from "../normalize-decomposed-search-text.ts";
 import {
   compareCodePoints,
   decomposedSearchText,
@@ -6,10 +7,11 @@ import {
 } from "./search-text.ts";
 
 function railwayName(railway: Railway) {
+  const decomposed = decomposedSearchText(railway.name);
   return {
     railway,
-    normalized: normalizeSearchText(railway.name),
-    decomposed: decomposedSearchText(railway.name),
+    normalized: normalizeDecomposedSearchText(decomposed),
+    decomposed,
   };
 }
 

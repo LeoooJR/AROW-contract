@@ -9,6 +9,7 @@ import {
   milestoneFromFeature,
   railwayFromFeature,
 } from "../../src/typescript/reference/feature-decoding.ts";
+import { parseRailwaySections } from "../../src/typescript/reference/geometry.ts";
 
 const milestone = new Milestone({
   id: new MilestoneId(new RailwaySectionId("001000", 1), 241000),
@@ -48,7 +49,25 @@ test("parses milestone identity, metadata and altitude without changing coordina
 
 each([
   { ...point, id: "wrong-id" },
+  { ...point, id: undefined },
+  { ...point, id: 241000 },
+  { ...point, properties: { ...point.properties, lineCode: 1000 } },
+  { ...point, properties: { ...point.properties, sectionRank: 0 } },
   { ...point, properties: { ...point.properties, label: "240+000" } },
+  { ...point, properties: { ...point.properties, label: "" } },
+  { ...point, properties: { ...point.properties, label: 241000 } },
+  { ...point, properties: { ...point.properties, positionMeters: "241000" } },
+  { ...point, properties: { ...point.properties, positionMeters: -1 } },
+  { ...point, properties: { ...point.properties, positionMeters: 241000.5 } },
+  {
+    ...point,
+    id: "001000:1:9007199254740992",
+    properties: {
+      ...point.properties,
+      label: "9007199254740+992",
+      positionMeters: Number.MAX_SAFE_INTEGER + 1,
+    },
+  },
   { ...point, properties: null },
   { ...point, geometry: { type: "Point" as const, coordinates: [181, 45] } },
   {
@@ -78,11 +97,51 @@ test("parses railway metadata independently of removed geometry PK labels", () =
 
 each([
   { ...railway, id: "wrong-id" },
+  { ...railway, id: undefined },
+  { ...railway, id: 340311 },
   { ...railway, properties: { ...railway.properties, code_ligne: "34031" } },
+  { ...railway, properties: { ...railway.properties, rg_troncon: "1" } },
   { ...railway, properties: { ...railway.properties, idgaia: "" } },
+  { ...railway, properties: { ...railway.properties, idgaia: " " } },
+  { ...railway, properties: { ...railway.properties, lib_ligne: "" } },
+  { ...railway, properties: { ...railway.properties, lib_ligne: "\t\u00a0" } },
+  { ...railway, properties: { ...railway.properties, type_ligne: null } },
+  { ...railway, properties: { ...railway.properties, type_ligne: "\u3000" } },
   { ...railway, geometry: point.geometry },
 ])("ignores malformed railway %#", (feature) => {
   assert.equal(railwayFromFeature(feature), undefined);
+});
+
+test("preserves whitespace around valid railway metadata", () => {
+  const section = railwayFromFeature({
+    ...railway,
+    properties: {
+      ...railway.properties,
+      lib_ligne: " Raccordement ",
+      idgaia: "\tgaia ",
+      type_ligne: " Raccordement\u00a0",
+    },
+  });
+  assert.equal(section?.name, " Raccordement ");
+  assert.deepEqual(section?.geometry, {
+    status: "present",
+    gaiaId: "\tgaia ",
+    railwayType: " Raccordement\u00a0",
+  });
+});
+
+test("accepts a rendered line without the coordinates required by reference GeoJSON", () => {
+  const rendered = {
+    ...railway,
+    geometry: { type: "MultiLineString" },
+    properties: { ...railway.properties, renderedOnly: true },
+  };
+  assert.equal(railwayFromFeature(rendered)?.id.value, railway.id);
+  assert.throws(
+    () =>
+      parseRailwaySections({ type: "FeatureCollection", features: [rendered] }),
+    /must contain line coordinates/,
+  );
 });
 
 test("rejects malformed altitude and missing geometries on map hits", () => {

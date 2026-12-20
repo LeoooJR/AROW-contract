@@ -23,6 +23,12 @@ describe("value validation", () => {
     assert.equal(isNonEmptyString(""), false);
   });
 
+  test("requires text beyond ECMAScript whitespace", () => {
+    assert.equal(isNonEmptyString(" \t\n\u00a0\u3000\ufeff"), false);
+    assert.equal(isNonEmptyString(" \u00a0railway\t "), true);
+    assert.equal(isNonEmptyString("\u0085"), true);
+  });
+
   test("validates integer signs", () => {
     assert.equal(isUnsignedInteger(0), true);
     assert.equal(isUnsignedInteger(1), true);
