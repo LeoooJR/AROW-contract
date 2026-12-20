@@ -1,5 +1,5 @@
 import type { Railway } from "../domain/railway.ts";
-import { normalizeDecomposedSearchText } from "../internal/normalize-decomposed-search-text.ts";
+import { normalizeDecomposedSearchText } from "../normalize-decomposed-search-text.ts";
 import {
   compareCodePoints,
   decomposedSearchText,

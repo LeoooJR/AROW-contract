@@ -1,4 +1,4 @@
-import { unicode } from "../reference/search-unicode.generated.ts";
+import { unicode } from "./reference/search-unicode.generated.ts";
 
 function inRanges(
   character: string,

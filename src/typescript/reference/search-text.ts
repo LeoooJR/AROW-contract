@@ -1,4 +1,4 @@
-import { normalizeDecomposedSearchText } from "../internal/normalize-decomposed-search-text.ts";
+import { normalizeDecomposedSearchText } from "../normalize-decomposed-search-text.ts";
 import { unicode } from "./search-unicode.generated.ts";
 
 function appendDecomposition(character: string, output: string[]): void {
