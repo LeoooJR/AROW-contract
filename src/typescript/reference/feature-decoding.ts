@@ -1,17 +1,17 @@
-import { RailwaySectionId } from "../domain/railway-section-id.ts";
+import {
+  isRailwaySectionRank,
+  RailwaySectionId,
+} from "../domain/railway-section-id.ts";
 import { MilestoneId } from "../domain/milestone-id.ts";
 import { Milestone } from "../domain/milestone.ts";
 import { Railway } from "../domain/railway.ts";
 import type { RailwaySection } from "../domain/railway-section.ts";
 import { isCanonicalRailwayLineCode } from "../domain/line-code.ts";
 import { isMilestoneLabelForPosition } from "../domain/kilometric-position.ts";
-import {
-  isNonEmptyString,
-  isPositiveInteger,
-  isRecord,
-  isUnsignedInteger,
-} from "../value-validation.ts";
+import { isNonEmptyString, isRecord } from "../value-validation.ts";
 import { geographicCoordinatesFromPosition } from "../geography/geojson-position.ts";
+import type { RailwayProperties } from "./geometry-types.ts";
+
 type MilestoneGeoJSONProperties = Readonly<
   ReturnType<Milestone["toGeoJSON"]>["properties"]
 >;
@@ -25,38 +25,15 @@ interface RailwayMapFeature {
   readonly id?: string | number | undefined;
 }
 
-interface RailwayLineProperties {
-  readonly code_ligne: string;
-  readonly idgaia: string;
-  readonly lib_ligne: string;
-  readonly rg_troncon: number;
-  readonly type_ligne: string;
-}
-
 function isMilestoneProperties(
   properties: unknown,
 ): properties is MilestoneGeoJSONProperties {
-  if (!isRecord(properties)) {
-    return false;
-  }
-
   return (
-    hasMilestoneIdentity(properties) &&
-    hasMilestoneMetadata(properties) &&
+    isRecord(properties) &&
+    isCanonicalRailwayLineCode(properties.lineCode) &&
+    isRailwaySectionRank(properties.sectionRank) &&
     isMilestoneLabelForPosition(properties.label, properties.positionMeters)
   );
-}
-
-function hasMilestoneIdentity(properties: Record<string, unknown>): boolean {
-  return (
-    isCanonicalRailwayLineCode(properties.lineCode) &&
-    isPositiveInteger(properties.sectionRank) &&
-    isUnsignedInteger(properties.positionMeters)
-  );
-}
-
-function hasMilestoneMetadata(properties: Record<string, unknown>): boolean {
-  return isNonEmptyString(properties.label);
 }
 
 export function milestoneFromFeature(
@@ -91,25 +68,13 @@ export function milestoneFromFeature(
   return feature.id === milestone.id.value ? milestone : undefined;
 }
 
-function isRailwayLineProperties(
+function isRailwayProperties(
   properties: unknown,
-): properties is RailwayLineProperties {
-  if (!isRecord(properties)) {
-    return false;
-  }
-
-  return hasRailwayIdentity(properties) && hasRailwayMetadata(properties);
-}
-
-function hasRailwayIdentity(properties: Record<string, unknown>): boolean {
+): properties is RailwayProperties {
   return (
+    isRecord(properties) &&
     isCanonicalRailwayLineCode(properties.code_ligne) &&
-    isPositiveInteger(properties.rg_troncon)
-  );
-}
-
-function hasRailwayMetadata(properties: Record<string, unknown>): boolean {
-  return (
+    isRailwaySectionRank(properties.rg_troncon) &&
     isNonEmptyString(properties.idgaia) &&
     isNonEmptyString(properties.lib_ligne) &&
     isNonEmptyString(properties.type_ligne)
@@ -126,7 +91,7 @@ export function railwayFromFeature(
     return undefined;
   }
 
-  if (!isRailwayLineProperties(feature.properties)) {
+  if (!isRailwayProperties(feature.properties)) {
     return undefined;
   }
 
