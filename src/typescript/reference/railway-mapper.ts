@@ -18,6 +18,7 @@ interface RailwayAccumulator {
   readonly sections: RailwaySectionInput[];
 }
 
+/** Translate SQL geometry metadata to the section model. */
 function geometryFromDatabaseRow(
   row: ReturnType<typeof decodeRailwaySectionDatabaseRow>,
 ): RailwaySectionGeometry {
@@ -32,6 +33,7 @@ function geometryFromDatabaseRow(
   };
 }
 
+/** Require a catalogue row to contain consistent recorded PK limits. */
 function decodeSearchableRailwaySection(
   value: unknown,
   index: number,
@@ -72,17 +74,28 @@ function decodeSearchableRailwaySection(
         sectionRank: row.rg_troncon,
       },
     };
-  } catch {
-    throw new Error(`Invalid searchable railway section ${context}`);
+  } catch (cause) {
+    throw new Error(`Invalid searchable railway section ${context}`, { cause });
   }
 }
 
+/** Assemble the catalogue in first-seen line order and require consistent line names. */
 export function searchableSectionRowsToRailways(
   rows: readonly unknown[],
 ): readonly Railway[] {
   const railways = new Map<string, RailwayAccumulator>();
 
-  rows.forEach((value, index) => {
+  rows.forEach(addSection);
+  return [...railways.entries()].map(
+    /** Create each line from its accumulated sections in first-seen order. */ ([
+      code,
+      { name, sections },
+    ]: [string, RailwayAccumulator]): Railway =>
+      new Railway({ code, name, sections }),
+  );
+
+  /** Group sections by line while checking that they share its name. */
+  function addSection(value: unknown, index: number): void {
     const row = decodeSearchableRailwaySection(value, index);
     const railway = railways.get(row.lineCode);
     if (railway !== undefined && railway.name !== row.lineName) {
@@ -92,9 +105,5 @@ export function searchableSectionRowsToRailways(
     const accumulator = railway ?? { name: row.lineName, sections: [] };
     accumulator.sections.push(row.section);
     railways.set(row.lineCode, accumulator);
-  });
-
-  return [...railways.entries()].map(
-    ([code, { name, sections }]) => new Railway({ code, name, sections }),
-  );
+  }
 }

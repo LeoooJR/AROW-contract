@@ -1,12 +1,15 @@
 import type { GenerationSummary } from "../snapshot/types.ts";
 
+/** Supply the fetch boundary used to obtain pinned source files. */
 export type FetchImplementation = (
   input: string | URL,
   init?: RequestInit,
 ) => Promise<Response>;
 
 export interface GenerationLogger {
+  /** Send a normal generation event to the caller’s logging destination. */
   log(message: string): void;
+  /** Highlight generation information that requires the caller’s attention. */
   warn(message: string): void;
 }
 

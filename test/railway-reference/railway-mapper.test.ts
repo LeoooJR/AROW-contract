@@ -23,6 +23,7 @@ const BASE_ROW = {
   type_ligne: "Ligne",
 } as const;
 
+/** Prepare the row used by the surrounding test cases. */
 function row(overrides: Partial<Record<keyof typeof BASE_ROW, unknown>> = {}) {
   return {
     ...BASE_ROW,
@@ -34,8 +35,8 @@ function row(overrides: Partial<Record<keyof typeof BASE_ROW, unknown>> = {}) {
   };
 }
 
-describe("railway assembly", () => {
-  test("assembles rows in first-seen line order and sorts sections by rank", () => {
+describe("railway assembly", /** Exercise railway assembly across its supported and rejected inputs. */ function registerRailwayAssembly(): void {
+  test("assembles rows in first-seen line order and sorts sections by rank", /** Verify that the implementation assembles rows in first-seen line order and sorts sections by rank. */ function verifyAssemblesRowsInFirstSeenLineOrder(): void {
     const railways = searchableSectionRowsToRailways([
       row(),
       row({
@@ -57,18 +58,34 @@ describe("railway assembly", () => {
     ]);
 
     assert.deepEqual(
-      railways.map(({ code }) => code),
+      railways.map(
+        /** Convert fixture values to the comparison shape used by this test. */ ({
+          code,
+        }: Railway): string => code,
+      ),
       ["893000", "008000"],
     );
     assert.deepEqual(
-      sortRailwaysByName(railways).map((railway) => railway.name),
+      sortRailwaysByName(railways).map(
+        /** Convert fixture values to the comparison shape used by this test. */ (
+          railway: Railway,
+        ): string => railway.name,
+      ),
       ["Ligne A", "Ligne de Collonges-Fontaines à Lyon-Guillotière"],
     );
 
-    const railway = railways.find(({ code }) => code === "893000");
+    const railway = railways.find(
+      /** Set up or exercise this case for the surrounding assertion. */ ({
+        code,
+      }: Railway): boolean => code === "893000",
+    );
     assert.ok(railway instanceof Railway);
     assert.deepEqual(
-      railway?.sections.map((section) => section.sectionRank),
+      railway?.sections.map(
+        /** Convert fixture values to the comparison shape used by this test. */ (
+          section: import("../../src/typescript/domain/railway-section.ts").RailwaySection,
+        ): number => section.sectionRank,
+      ),
       [1, 2],
     );
     assert.equal(railway?.sections[0]?.railway, railway);
@@ -85,7 +102,7 @@ describe("railway assembly", () => {
     });
   });
 
-  test("constructs sections with absent geometry", () => {
+  test("constructs sections with absent geometry", /** Exercise the case where constructs sections with absent geometry. */ function verifyConstructsSectionsWithAbsentGeometry(): void {
     const [railway] = searchableSectionRowsToRailways([
       row({
         code_ligne: "008000",
@@ -119,16 +136,23 @@ describe("railway assembly", () => {
     ["a malformed nonempty label", row({ minimum_label: "508+00" })],
     ["partial present geometry", row({ idgaia: null })],
     ["partial absent geometry", row({ has_geometry: 0, idgaia: null })],
-  ])("rejects %s with its row index", (_description, value) => {
-    assert.throws(
-      () => searchableSectionRowsToRailways([row({ rg_troncon: 1 }), value]),
-      { message: new RegExp("Invalid searchable railway section at row 1") },
-    );
-  });
+  ])(
+    "rejects %s with its row index",
+    /** Require rejection of. */ function verifyRejects(
+      _description,
+      value,
+    ): void {
+      assert.throws(
+        /** Invoke the operation with the invalid input under test. */ (): readonly Railway[] =>
+          searchableSectionRowsToRailways([row({ rg_troncon: 1 }), value]),
+        { message: new RegExp("Invalid searchable railway section at row 1") },
+      );
+    },
+  );
 
-  test("rejects line-name conflicts and duplicate section ranks", () => {
+  test("rejects line-name conflicts and duplicate section ranks", /** Require rejection of line-name conflicts and duplicate section ranks. */ function verifyRejectsLineNameConflictsAndDuplicateSection(): void {
     assert.throws(
-      () =>
+      /** Invoke the operation with the invalid input under test. */ (): readonly Railway[] =>
         searchableSectionRowsToRailways([
           row(),
           row({ lib_ligne: "Conflicting name", rg_troncon: 1 }),
@@ -136,20 +160,25 @@ describe("railway assembly", () => {
       { message: new RegExp("Conflicting names for railway line 893000") },
     );
 
-    assert.throws(() => searchableSectionRowsToRailways([row(), row()]), {
-      message: new RegExp("Railway 893000 contains duplicate section ranks"),
-    });
+    assert.throws(
+      /** Invoke the operation with the invalid input under test. */ (): readonly Railway[] =>
+        searchableSectionRowsToRailways([row(), row()]),
+      {
+        message: new RegExp("Railway 893000 contains duplicate section ranks"),
+      },
+    );
   });
 });
 
-test("uses stored endpoints and rejects contradictory compatibility aliases", () => {
+test("uses stored endpoints and rejects contradictory compatibility aliases", /** Verify that the implementation uses stored endpoints and rejects contradictory compatibility aliases. */ function verifyUsesStoredEndpointsAndRejectsContradictoryCompatibility(): void {
   const contradictory = {
     ...BASE_ROW,
     minimum_position_m: 509_000,
     minimum_label: "509+000",
   };
   assert.throws(
-    () => searchableSectionRowsToRailways([contradictory]),
+    /** Invoke the operation with the invalid input under test. */ (): readonly Railway[] =>
+      searchableSectionRowsToRailways([contradictory]),
     /Invalid searchable railway section at row 0/,
   );
   const { minimum_position_m, maximum_position_m, ...canonical } = BASE_ROW;

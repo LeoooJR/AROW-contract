@@ -38,6 +38,7 @@ const REMOVED_PROPERTIES = new Set([
   "geo_point_2d",
 ]);
 
+/** Report the failed coordinate component while validating a geometry. */
 function requirePosition(
   value: unknown,
   context: string,
@@ -56,6 +57,7 @@ function requirePosition(
   }
 }
 
+/** Require enough positions for a line before validating its individual coordinates. */
 function requireLineCoordinates(
   value: unknown,
   context: string,
@@ -69,6 +71,7 @@ function requireLineCoordinates(
   }
 }
 
+/** Validate the supported line geometries before publishing them. */
 function requireGeometry(
   value: unknown,
   context: string,
@@ -96,10 +99,11 @@ function requireGeometry(
   throw new Error(`${context} must be a LineString or MultiLineString`);
 }
 
+/** Cross-check a GeoJSON feature and its metadata against the canonical section identity. */
 function decodeRailwayFeature(
   value: unknown,
   index: number,
-  source: boolean,
+  inputKind: "source" | "canonical",
 ): {
   id: string;
   geometry: RailwayGeometry;
@@ -125,18 +129,20 @@ function decodeRailwayFeature(
     `${context} rg_troncon`,
   );
   const id = new RailwaySectionId(code, rank).value;
-  if (value.id !== id && (!source || value.id !== undefined)) {
+  const isSourceAsset = inputKind === "source";
+  const requiresId = !isSourceAsset || value.id !== undefined;
+  if (requiresId && value.id !== id) {
     throw new Error(
-      source
+      isSourceAsset
         ? `${context} contains an invalid existing id`
         : `${context} id must be ${id}`,
     );
   }
   for (const property of Object.keys(properties)) {
-    if (
-      !RAILWAY_PROPERTIES.includes(property) &&
-      !(source && REMOVED_PROPERTIES.has(property))
-    ) {
+    const isKnownProperty = RAILWAY_PROPERTIES.includes(property);
+    const isRemovableProperty =
+      isSourceAsset && REMOVED_PROPERTIES.has(property);
+    if (!isKnownProperty && !isRemovableProperty) {
       throw new Error(`${context} contains unexpected property ${property}`);
     }
   }
@@ -155,6 +161,7 @@ function decodeRailwayFeature(
   return { id, geometry, section };
 }
 
+/** Build the published geometry feature with the fields consumers use. */
 function normalizedFeature({
   id,
   geometry,
@@ -174,6 +181,7 @@ function normalizedFeature({
   });
 }
 
+/** Reject invalid GeoJSON envelopes before decoding individual features. */
 function requireFeatureCollection(value: unknown): asserts value is Readonly<{
   type: "FeatureCollection";
   features: readonly unknown[];
@@ -186,33 +194,59 @@ function requireFeatureCollection(value: unknown): asserts value is Readonly<{
   }
 }
 
-function decodeRailwayFeatures(value: unknown, source: boolean) {
+/** Decode each feature and enforce unique canonical section identities. */
+function decodeRailwayFeatures(
+  value: unknown,
+  inputKind: "source" | "canonical",
+): readonly ReturnType<typeof decodeRailwayFeature>[] {
   requireFeatureCollection(value);
   const ids = new Set<string>();
-  return Array.from(value.features, (feature, index) => {
-    const decoded = decodeRailwayFeature(feature, index, source);
+  const features: ReturnType<typeof decodeRailwayFeature>[] = [];
+  for (const [index, feature] of value.features.entries()) {
+    const decoded = decodeRailwayFeature(feature, index, inputKind);
     if (ids.has(decoded.id)) {
       throw new Error(`Duplicate railway section ${decoded.id}`);
     }
     ids.add(decoded.id);
-    return decoded;
-  });
+    features.push(decoded);
+  }
+  return features;
 }
 
+/** Publish canonical line features and remove source fields superseded by geometry. */
 export function normalizeRailwayGeoJson(value: unknown): NormalizedRailwayData {
-  const decoded = decodeRailwayFeatures(value, true);
+  const decoded = decodeRailwayFeatures(value, "source");
   const geojson: RailwayFeatureCollection = Object.freeze({
     type: "FeatureCollection",
     features: Object.freeze(decoded.map(normalizedFeature)),
   });
   return Object.freeze({
     geojson,
-    sections: Object.freeze(decoded.map(({ section }) => section)),
+    sections: Object.freeze(
+      decoded.map(
+        /** Extract validated section metadata for the database build. */ ({
+          section,
+        }: {
+          id: string;
+          geometry: RailwayGeometry;
+          section: RailwaySectionWithGeometry;
+        }): RailwaySectionWithGeometry => section,
+      ),
+    ),
   });
 }
 
+/** Extract the metadata used to check the SQLite snapshot against GeoJSON. */
 export function parseRailwaySections(
   value: unknown,
 ): readonly RailwaySectionWithGeometry[] {
-  return decodeRailwayFeatures(value, false).map(({ section }) => section);
+  return decodeRailwayFeatures(value, "canonical").map(
+    /** Extract the validated sections for offline consistency checks. */ ({
+      section,
+    }: {
+      id: string;
+      geometry: RailwayGeometry;
+      section: RailwaySectionWithGeometry;
+    }): RailwaySectionWithGeometry => section,
+  );
 }

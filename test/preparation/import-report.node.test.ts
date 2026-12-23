@@ -15,29 +15,34 @@ import {
 } from "../../src/preparation/import/staging.ts";
 import { setupRailwayDatabase } from "../../src/preparation/import/install.ts";
 
-test("warns in red and bold, preserves plain output, and respects NO_COLOR", () => {
+test("warns in red and bold, preserves plain output, and respects NO_COLOR", /** Exercise the case where warns in red and bold, preserves plain output, and respects NO_COLOR. */ function verifyWarnsInRedAndBoldPreservesPlain(): void {
   const previous = process.env.NO_COLOR;
   try {
     delete process.env.NO_COLOR;
-    const plain = duplicateFilterWarning(908, "/audit.json", false);
+    const plain = duplicateFilterWarning(908, "/audit.json", { colors: false });
     assert.equal(plain.includes("WARNING: DUPLICATE FILTER APPLIED"), true);
     assert.equal(
       plain.includes("908 duplicate rows. Audit: /audit.json"),
       true,
     );
     assert.equal(plain.includes("\u001b"), false);
-    const colored = duplicateFilterWarning(908, "/audit.json", true);
+    const colored = duplicateFilterWarning(908, "/audit.json", {
+      colors: true,
+    });
     assert.equal(colored.includes("\u001b[31m"), true);
     assert.equal(colored.includes("\u001b[1m"), true);
     process.env.NO_COLOR = "1";
-    assert.equal(duplicateFilterWarning(908, "/audit.json", true), plain);
+    assert.equal(
+      duplicateFilterWarning(908, "/audit.json", { colors: true }),
+      plain,
+    );
   } finally {
     if (previous === undefined) delete process.env.NO_COLOR;
     else process.env.NO_COLOR = previous;
   }
 });
 
-test("rolls back all three outputs when promotion fails partway through", () => {
+test("rolls back all three outputs when promotion fails partway through", /** Exercise the case where rolls back all three outputs when promotion fails partway through. */ function verifyRollsBackAllThreeOutputsWhenPromotion(): void {
   const directory = mkdtempSync(join(tmpdir(), "arow-promotion-"));
   const workspace = createStagingWorkspace({
     databasePath: join(directory, "reference.sqlite"),
@@ -53,7 +58,10 @@ test("rolls back all three outputs when promotion fails partway through", () => 
     writeFileSync(workspace.stagedImportReportPath, "new report");
     writeFileSync(workspace.stagedGeojsonPath, "new geometry");
     // The missing staged database fails after the first two promotions.
-    assert.throws(() => promoteStagedOutputs(workspace));
+    assert.throws(
+      /** Invoke the operation with the invalid input under test. */ (): void =>
+        promoteStagedOutputs(workspace),
+    );
     for (const path of outputs)
       assert.equal(readFileSync(path, "utf8"), `previous:${path}`);
   } finally {
@@ -62,7 +70,7 @@ test("rolls back all three outputs when promotion fails partway through", () => 
   }
 });
 
-test("validates detailed audit counts and filtering policy", async () => {
+test("validates detailed audit counts and filtering policy", /** Verify that the implementation validates detailed audit counts and filtering policy. */ async function verifyValidatesDetailedAuditCountsAndFilteringPolicy(): Promise<void> {
   const directory = mkdtempSync(join(tmpdir(), "arow-report-"));
   try {
     const csv = Buffer.from(
@@ -70,13 +78,23 @@ test("validates detailed audit counts and filtering policy", async () => {
     );
     const geojson = Buffer.from('{"type":"FeatureCollection","features":[]}');
     const { createHash } = await import("node:crypto");
-    const resource = (name: string, data: Buffer) => ({
-      name,
-      url: `https://example.test/${name}`,
-      sha256: createHash("sha256").update(data).digest("hex"),
-      maxBytes: data.length,
-      timeoutMs: 1000,
-    });
+    const resource =
+      /** Supply a deterministic response for the caller under test. */ (
+        name: string,
+        data: Buffer,
+      ): {
+        name: string;
+        url: string;
+        sha256: string;
+        maxBytes: number;
+        timeoutMs: number;
+      } => ({
+        name,
+        url: `https://example.test/${name}`,
+        sha256: createHash("sha256").update(data).digest("hex"),
+        maxBytes: data.length,
+        timeoutMs: 1000,
+      });
     const summary = await setupRailwayDatabase({
       databasePath: join(directory, "reference.sqlite"),
       geojsonPath: join(directory, "railways.geojson"),
@@ -93,9 +111,17 @@ test("validates detailed audit counts and filtering policy", async () => {
         milestones: resource("source.csv", csv),
         railwayGeojson: resource("source.geojson", geojson),
       },
-      fetchImplementation: async (url) =>
-        new Response(String(url).endsWith(".csv") ? csv : geojson),
-      logger: { log: () => undefined, warn: () => undefined },
+      fetchImplementation:
+        /** Supply a deterministic response for the caller under test. */ async (
+          url: string | URL,
+        ): Promise<import("undici-types").Response> =>
+          new Response(String(url).endsWith(".csv") ? csv : geojson),
+      logger: {
+        log: /** Supply a deterministic response for the caller under test. */ (): undefined =>
+          undefined,
+        warn: /** Supply a deterministic response for the caller under test. */ (): undefined =>
+          undefined,
+      },
     });
     const path = join(directory, "railway_reference.import-report.json");
     const report = JSON.parse(readFileSync(path, "utf8"));
@@ -118,30 +144,49 @@ test("validates detailed audit counts and filtering policy", async () => {
         },
       ],
     });
-    assert.doesNotThrow(() => validateImportReport(path, summary));
+    assert.doesNotThrow(
+      /** Invoke the operation with the accepted input under test. */ (): void =>
+        validateImportReport(path, summary),
+    );
     writeFileSync(path, JSON.stringify({ ...report, duplicates: [] }));
-    assert.throws(() => validateImportReport(path, summary), {
-      message: new RegExp("filtering counts"),
-    });
+    assert.throws(
+      /** Invoke the operation with the invalid input under test. */ (): void =>
+        validateImportReport(path, summary),
+      {
+        message: new RegExp("filtering counts"),
+      },
+    );
     writeFileSync(
       path,
       JSON.stringify({ ...report, duplicatePolicy: "last-wins" }),
     );
-    assert.throws(() => validateImportReport(path, summary), {
-      message: new RegExp("filtering policy"),
-    });
+    assert.throws(
+      /** Invoke the operation with the invalid input under test. */ (): void =>
+        validateImportReport(path, summary),
+      {
+        message: new RegExp("filtering policy"),
+      },
+    );
     const reversed = structuredClone(report);
     reversed.duplicates[0].kept.lineNumber = 5;
     writeFileSync(path, JSON.stringify(reversed));
-    assert.throws(() => validateImportReport(path, summary), {
-      message: new RegExp("first-occurrence"),
-    });
+    assert.throws(
+      /** Invoke the operation with the invalid input under test. */ (): void =>
+        validateImportReport(path, summary),
+      {
+        message: new RegExp("first-occurrence"),
+      },
+    );
     const wrongPosition = structuredClone(report);
     wrongPosition.duplicates[0].discarded.label = "001+100";
     writeFileSync(path, JSON.stringify(wrongPosition));
-    assert.throws(() => validateImportReport(path, summary), {
-      message: new RegExp("identity disagrees"),
-    });
+    assert.throws(
+      /** Invoke the operation with the invalid input under test. */ (): void =>
+        validateImportReport(path, summary),
+      {
+        message: new RegExp("identity disagrees"),
+      },
+    );
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }

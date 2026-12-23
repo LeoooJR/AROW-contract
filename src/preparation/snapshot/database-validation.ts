@@ -30,6 +30,7 @@ const DATABASE_COUNT_COLUMNS = {
   string
 >;
 
+/** Compare the populated table counts with the source summary. */
 function validateDatabaseCounts(
   row: Record<string, SQLOutputValue> | undefined,
   expected: GenerationSummary,
@@ -55,15 +56,20 @@ function validateDatabaseCounts(
   }
 }
 
+/** Require each drawable section in SQLite to match its GeoJSON feature. */
 function validateGeometrySections(
   database: DatabaseSync,
   sections: readonly RailwaySectionWithGeometry[],
 ): void {
   const geometries = new Map(
-    sections.map((section) => [
-      new RailwaySectionId(section.code, section.rank).value,
-      section,
-    ]),
+    sections.map(
+      /** Index the expected geometry by the same identity stored in SQLite. */ (
+        section: RailwaySectionWithGeometry,
+      ): [string, RailwaySectionWithGeometry] => [
+        new RailwaySectionId(section.code, section.rank).value,
+        section,
+      ],
+    ),
   );
   for (const row of database.prepare(SELECT_GEOMETRIC_SECTIONS).iterate()) {
     const id = `${row.code_ligne}:${row.rg_troncon}`;
@@ -85,6 +91,7 @@ function validateGeometrySections(
   }
 }
 
+/** Check the schema, integrity and source counts of a generated database. */
 export function validateRailwayDatabase(
   databasePath: string,
   expected: GenerationSummary,

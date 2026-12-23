@@ -5,7 +5,7 @@ import { each } from "../cases.ts";
 import { MilestoneId } from "../../src/typescript/domain/milestone-id.ts";
 import { RailwaySectionId } from "../../src/typescript/domain/railway-section-id.ts";
 
-test("reuses its section ID and exposes canonical milestone identity", () => {
+test("reuses its section ID and exposes canonical milestone identity", /** Verify that the implementation reuses its section ID and exposes canonical milestone identity. */ function verifyReusesItsSectionIDAndExposesCanonical(): void {
   const sectionId = new RailwaySectionId(1000, 2);
   const id = new MilestoneId(sectionId, 241_000);
   assert.equal(id.sectionId, sectionId);
@@ -21,7 +21,7 @@ test("reuses its section ID and exposes canonical milestone identity", () => {
   assert.equal(equivalent.value, id.value);
 });
 
-test("accepts position zero", () => {
+test("accepts position zero", /** Require support for position zero. */ function verifyAcceptsPositionZero(): void {
   assert.equal(
     new MilestoneId(new RailwaySectionId(0, 1), 0).value,
     "000000:1:0",
@@ -30,9 +30,12 @@ test("accepts position zero", () => {
 
 each([-1, 1.5, NaN, Infinity, -Infinity])(
   "rejects invalid position %p",
-  (position) => {
+  /** Require rejection of invalid position. */ function verifyRejectsInvalidPosition(
+    position: number,
+  ): void {
     assert.throws(
-      () => new MilestoneId(new RailwaySectionId(1000, 2), position),
+      /** Invoke the operation with the invalid input under test. */ (): MilestoneId =>
+        new MilestoneId(new RailwaySectionId(1000, 2), position),
       {
         message: new RegExp(
           "Milestone position must be a non-negative metre value",
@@ -42,7 +45,7 @@ each([-1, 1.5, NaN, Infinity, -Infinity])(
   },
 );
 
-test("ID accessors cannot be reassigned", () => {
+test("ID accessors cannot be reassigned", /** Exercise the case where iD accessors cannot be reassigned. */ function verifyIDAccessorsCannotBeReassigned(): void {
   const sectionId = new RailwaySectionId(1000, 2);
   const id = new MilestoneId(sectionId, 241_000);
   assert.equal(Reflect.set(sectionId, "lineCode", "893000"), false);

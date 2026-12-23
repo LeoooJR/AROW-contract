@@ -13,6 +13,27 @@ each([
   ["   ", ""],
   [" 00123 ", "00123"],
   ["Saint-Étienne", "saint-etienne"],
-] as const)("normalizes search text %p", (value, expected) => {
-  assert.equal(normalizeSearchText(value), expected);
-});
+] as const)(
+  "normalizes search text %p",
+  /** Verify that the implementation normalizes search text. */ function verifyNormalizesSearchText(
+    value:
+      | ""
+      | "  ÉVRY À LYON  "
+      | "Évry"
+      | "PARIS"
+      | "\tLyon\n"
+      | "   "
+      | " 00123 "
+      | "Saint-Étienne",
+    expected:
+      | ""
+      | "lyon"
+      | "evry a lyon"
+      | "evry"
+      | "paris"
+      | "00123"
+      | "saint-etienne",
+  ): void {
+    assert.equal(normalizeSearchText(value), expected);
+  },
+);

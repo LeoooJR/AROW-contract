@@ -1,5 +1,7 @@
 import { isUnsignedInteger } from "../value-validation.ts";
 
+export const METRES_PER_KILOMETRE = 1000;
+
 const MILESTONE_LABEL = /^(\d+)\+(\d{3})$/;
 
 export interface ParsedMilestoneLabel {
@@ -8,6 +10,7 @@ export interface ParsedMilestoneLabel {
   readonly positionMeters: number;
 }
 
+/** Check whether a metre value can participate in a portable point identity. */
 export function isKilometricPosition(value: unknown): value is number {
   return isUnsignedInteger(value);
 }
@@ -23,7 +26,8 @@ export function parseMilestoneInputLabel(
 
   const kilometer = match[1];
   const metric = match[2];
-  const positionMeters = Number(kilometer) * 1000 + Number(metric);
+  const positionMeters =
+    Number(kilometer) * METRES_PER_KILOMETRE + Number(metric);
   return Object.freeze({
     kilometer,
     metric,
@@ -41,6 +45,7 @@ export function parseMilestoneLabel(
     : undefined;
 }
 
+/** Ensure the display label and stored identity represent the same PK. */
 export function isMilestoneLabelForPosition(
   label: unknown,
   positionMeters: unknown,

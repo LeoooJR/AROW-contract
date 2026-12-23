@@ -20,6 +20,7 @@ export interface RailwaySectionInput {
   readonly sectionRank: number;
 }
 
+/** Require consistent geometry availability and metadata when constructing a section. */
 function validateGeometry(
   geometry: RailwaySectionGeometry,
 ): RailwaySectionGeometry {
@@ -41,6 +42,7 @@ function validateGeometry(
   return Object.freeze({ ...geometry });
 }
 
+/** Ensure section endpoint labels and positions agree before exposing PK limits. */
 function validateMilestoneRange(
   range: RailwayMilestoneRange | undefined,
 ): RailwayMilestoneRange | undefined {
@@ -77,6 +79,7 @@ export class RailwaySection extends AbstractRailwayNetworkFeature<
   readonly #milestoneRange: RailwayMilestoneRange | undefined;
   readonly #railway: Railway;
 
+  /** Create a line section with its stable identity and validated metadata. */
   public constructor(railway: Railway, input: RailwaySectionInput) {
     super(new RailwaySectionId(railway.code, input.sectionRank));
     this.#railway = railway;
@@ -84,18 +87,22 @@ export class RailwaySection extends AbstractRailwayNetworkFeature<
     this.#milestoneRange = validateMilestoneRange(input.milestoneRange);
   }
 
+  /** Describe whether the track is available for display and supply its identifying metadata. */
   public get geometry(): RailwaySectionGeometry {
     return this.#geometry;
   }
 
+  /** Expose the recorded PK limits when the section has milestones. */
   public get milestoneRange(): RailwayMilestoneRange | undefined {
     return this.#milestoneRange;
   }
 
+  /** Expose the line name used in the catalogue and displayed on the map. */
   public get name(): string {
     return this.#railway.name;
   }
 
+  /** Expose the parent line that owns this section and its display name. */
   public get railway(): Railway {
     return this.#railway;
   }

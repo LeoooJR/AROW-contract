@@ -8,7 +8,7 @@ import {
   parseMilestoneLabel,
 } from "../../src/typescript/domain/kilometric-position.ts";
 
-test("parses canonical milestone labels", () => {
+test("parses canonical milestone labels", /** Verify that the implementation parses canonical milestone labels. */ function verifyParsesCanonicalMilestoneLabels(): void {
   assert.deepEqual(parseMilestoneLabel("241+007"), {
     kilometer: "241",
     metric: "007",
@@ -28,12 +28,16 @@ each([
   ["0+000", -1, false],
 ] as const)(
   "compares label %s with position %s",
-  (label, position, expected) => {
+  /** Exercise the case where compares label. */ function verifyComparesLabel(
+    label: "D+000" | "001+000" | "0+000" | "509+000" | "509+00",
+    position: 0 | 1000 | -1 | 509000 | 508000,
+    expected: boolean,
+  ): void {
     assert.equal(isMilestoneLabelForPosition(label, position), expected);
   },
 );
 
-test("accepts zero and rejects negative PK positions", () => {
+test("accepts zero and rejects negative PK positions", /** Require support for zero and rejects negative PK positions. */ function verifyAcceptsZeroAndRejectsNegativePKPositions(): void {
   assert.equal(isKilometricPosition(0), true);
   assert.equal(isKilometricPosition(-1), false);
 });

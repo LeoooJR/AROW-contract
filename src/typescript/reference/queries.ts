@@ -53,14 +53,15 @@ export const FIND_MILESTONE_QUERY = `
   LIMIT 1
 `;
 
+/** Generate a viewport query whose placeholders match the requested display classes. */
 export function visibleMilestonesQuery(
   classes: readonly MilestoneVisibilityClass[],
-  wrapped: boolean,
+  longitudeRange: "ordinary" | "wrapped",
 ): string {
   return `
   SELECT ${milestoneProjection} FROM ${KILOMETRIC_POINTS_TABLE.name}
-  WHERE latitude BETWEEN ? AND ? AND ${wrapped ? "(longitude >= ? OR longitude <= ?)" : "longitude BETWEEN ? AND ?"}
-    AND visibility_class IN (${classes.map(() => "?").join(", ")})
+  WHERE latitude BETWEEN ? AND ? AND ${longitudeRange === "wrapped" ? "(longitude >= ? OR longitude <= ?)" : "longitude BETWEEN ? AND ?"}
+    AND visibility_class IN (${classes.map(/** Bind every requested display class as a parameter. */ (): string => "?").join(", ")})
   ORDER BY ${lineCode}, ${sectionRank}, ${positionMeters}
 `;
 }

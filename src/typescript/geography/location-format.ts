@@ -1,5 +1,6 @@
 import type { GeographicCoordinates } from "../geographic-coordinates.ts";
 
+/** Apply the shared display precision and append the hemisphere abbreviation. */
 export function formatCoordinate(
   value: number,
   positiveHemisphere: string,
@@ -9,6 +10,7 @@ export function formatCoordinate(
   return `${Math.abs(value).toFixed(5)} ${hemisphere}`;
 }
 
+/** Build the two-part coordinate label shown by the apps. */
 export function formatGeographicCoordinates(
   coordinates: GeographicCoordinates,
   westHemisphere: "O" | "W",
@@ -19,6 +21,7 @@ export function formatGeographicCoordinates(
   ].join(" · ");
 }
 
+/** Add the French accuracy label to a detected location. */
 export function formatLocationDescriptor(
   position: GeographicCoordinates & { readonly accuracy: number | null },
 ): string {

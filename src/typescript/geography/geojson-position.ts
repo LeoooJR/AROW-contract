@@ -5,6 +5,7 @@ export type GeoJsonPosition =
   | readonly [longitude: number, latitude: number]
   | readonly [longitude: number, latitude: number, altitude: number];
 
+/** Identify the invalid component so GeoJSON validation can report a precise error. */
 export function geoJsonPositionIssue(
   value: unknown,
 ): "position" | "longitude" | "latitude" | "altitude" | undefined {
@@ -17,10 +18,12 @@ export function geoJsonPositionIssue(
   return undefined;
 }
 
+/** Recognize positions that can be used as GeoJSON coordinates. */
 function isGeoJsonPosition(value: unknown): value is GeoJsonPosition {
   return geoJsonPositionIssue(value) === undefined;
 }
 
+/** Convert GeoJSON's longitude-first position to named geographic coordinates. */
 export function geographicCoordinatesFromPosition(
   position: unknown,
 ): GeographicCoordinates | undefined {

@@ -3,6 +3,7 @@
 from collections.abc import Iterator, Mapping
 from typing import TypedDict
 
+from . import domain, geography
 from .domain import (
     GeometryPresent,
     Milestone,
@@ -11,12 +12,7 @@ from .domain import (
     RailwaySection,
     RailwaySectionId,
     RailwaySectionInput,
-    is_canonical_railway_line_code,
-    is_milestone_label_for_position,
-    is_non_empty_string,
-    is_positive_integer,
 )
-from .geography import geographic_coordinates_from_position, geojson_position_issue
 
 _PROPERTIES = ("type_ligne", "idgaia", "code_ligne", "lib_ligne", "rg_troncon")
 _REMOVED = frozenset(
@@ -48,6 +44,7 @@ class RailwaySectionWithGeometry(TypedDict):
 
 
 def milestone_from_feature(feature: Mapping) -> Milestone | None:
+    """Recover an exact milestone identity and position from a rendered map point."""
     geometry, props = feature.get("geometry"), feature.get("properties")
     if (
         not isinstance(geometry, Mapping)
@@ -59,23 +56,28 @@ def milestone_from_feature(feature: Mapping) -> Milestone | None:
         props.get(key) for key in ("lineCode", "sectionRank", "positionMeters", "label")
     )
     if not (
-        is_canonical_railway_line_code(code)
-        and is_positive_integer(rank)
-        and is_milestone_label_for_position(label, position)
+        domain.is_canonical_railway_line_code(code)
+        and domain.is_positive_integer(rank)
+        and domain.is_milestone_label_for_position(label, position=position)
     ):
         return None
-    coordinates = geographic_coordinates_from_position(geometry.get("coordinates"))
+    coordinates = geography.geographic_coordinates_from_position(
+        geometry.get("coordinates")
+    )
     if coordinates is None:
         return None
-    identity = MilestoneId(RailwaySectionId(code, rank), position)
+    identity = MilestoneId(
+        RailwaySectionId(code, section_rank=rank), position_meters=position
+    )
     return (
-        Milestone(identity, coordinates, label)
+        Milestone(identity, coordinates=coordinates, label=label)
         if feature.get("id") == identity.value
         else None
     )
 
 
 def railway_from_feature(feature: Mapping) -> RailwaySection | None:
+    """Recover the selected railway section from its rendered line feature."""
     geometry, props = feature.get("geometry"), feature.get("properties")
     if (
         not isinstance(geometry, Mapping)
@@ -84,19 +86,24 @@ def railway_from_feature(feature: Mapping) -> RailwaySection | None:
     ):
         return None
     code, rank = props.get("code_ligne"), props.get("rg_troncon")
-    if not is_canonical_railway_line_code(code) or not is_positive_integer(rank):
+    if not domain.is_canonical_railway_line_code(
+        code
+    ) or not domain.is_positive_integer(rank):
         return None
     if not all(
-        is_non_empty_string(props.get(key))
+        domain.is_non_empty_string(props.get(key))
         for key in ("lib_ligne", "idgaia", "type_ligne")
     ):
         return None
     railway = Railway(
         code,
-        props["lib_ligne"],
-        [
+        name=props["lib_ligne"],
+        sections=[
             RailwaySectionInput(
-                rank, GeometryPresent(props["idgaia"], props["type_ligne"])
+                rank,
+                geometry=GeometryPresent(
+                    props["idgaia"], railway_type=props["type_ligne"]
+                ),
             ),
         ],
     )
@@ -105,10 +112,11 @@ def railway_from_feature(feature: Mapping) -> RailwaySection | None:
 
 
 def _check_line(positions: object, context: str) -> None:
+    """Require enough positions for a line and report the first invalid coordinate."""
     if not isinstance(positions, list) or len(positions) < 2:
         raise ValueError(f"{context} must contain at least two positions")
     for index, position in enumerate(positions):
-        issue = geojson_position_issue(position)
+        issue = geography.geojson_position_issue(position)
         if issue == "position":
             raise ValueError(f"{context}[{index}] must be a GeoJSON position")
         if issue in ("longitude", "latitude"):
@@ -120,16 +128,17 @@ def _check_line(positions: object, context: str) -> None:
 
 
 def _check_geometry(geometry: object, context: str) -> None:
+    """Validate the supported line geometries before publishing them."""
     if not isinstance(geometry, Mapping):
         raise ValueError(f"{context} must contain a geometry")
     kind, coordinates = geometry.get("type"), geometry.get("coordinates")
     if kind == "LineString":
-        _check_line(coordinates, f"{context} coordinates")
+        _check_line(coordinates, context=f"{context} coordinates")
     elif kind == "MultiLineString":
         if not isinstance(coordinates, list) or not coordinates:
             raise ValueError(f"{context} must contain line coordinates")
         for index, line in enumerate(coordinates):
-            _check_line(line, f"{context} coordinates[{index}]")
+            _check_line(line, context=f"{context} coordinates[{index}]")
     else:
         raise ValueError(f"{context} must be a LineString or MultiLineString")
 
@@ -137,6 +146,7 @@ def _check_geometry(geometry: object, context: str) -> None:
 def _decode(
     value: object, source: bool
 ) -> Iterator[tuple[str, Mapping, RailwaySectionWithGeometry]]:
+    """Yield validated sections alongside their original features for optional normalization."""
     if not isinstance(value, Mapping) or value.get("type") != "FeatureCollection":
         raise ValueError("Railway GeoJSON must be a FeatureCollection")
     features = value.get("features")
@@ -152,13 +162,13 @@ def _decode(
         ):
             raise ValueError(f"{context} must be a GeoJSON feature with properties")
         geometry, props = feature.get("geometry"), feature["properties"]
-        _check_geometry(geometry, context)
+        _check_geometry(geometry, context=context)
         code, rank = props.get("code_ligne"), props.get("rg_troncon")
-        if not is_canonical_railway_line_code(code):
+        if not domain.is_canonical_railway_line_code(code):
             raise ValueError(f"{context} code_ligne must contain exactly six digits")
-        if not is_positive_integer(rank):
+        if not domain.is_positive_integer(rank):
             raise ValueError(f"{context} rg_troncon must be a positive integer")
-        identity = RailwaySectionId(code, rank).value
+        identity = RailwaySectionId(code, section_rank=rank).value
         if feature.get("id") != identity and (not source or "id" in feature):
             error = (
                 "contains an invalid existing id"
@@ -170,7 +180,7 @@ def _decode(
             if key not in _PROPERTIES and (not source or key not in _REMOVED):
                 raise ValueError(f"{context} contains unexpected property {key}")
         for key in ("idgaia", "lib_ligne", "type_ligne"):
-            if not is_non_empty_string(props.get(key)):
+            if not domain.is_non_empty_string(props.get(key)):
                 raise ValueError(f"{context} {key} must be a non-empty string")
         if identity in identities:
             raise ValueError(f"Duplicate railway section {identity}")
@@ -190,10 +200,12 @@ def _decode(
 
 
 def parse_railway_sections(value: object) -> list[RailwaySectionWithGeometry]:
+    """Extract the metadata used to check the SQLite snapshot against GeoJSON."""
     return [section for _, _, section in _decode(value, source=False)]
 
 
 def normalize_railway_geojson(value: object) -> dict:
+    """Publish canonical line features and drop the upstream fields superseded by geometry."""
     features, sections = [], []
     for identity, geometry, section in _decode(value, source=True):
         sections.append(section)

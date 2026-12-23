@@ -167,3 +167,14 @@ for west. The location descriptor uses `O` and adds French accuracy text.
 Use `@arow/contract/reference/feature-decoding` to read milestone and section
 identities from rendered GeoJSON features. For Python, see the
 [wheel and repository example](../README.md#python-wheel-and-parity).
+
+### TypeScript helper calls in 0.5.0
+
+Pass `"ordinary"` or `"wrapped"` as the second argument to
+`visibleMilestonesQuery` from `@arow/contract/reference/queries`. Use
+`"wrapped"` when the viewport crosses the antimeridian. The repository
+chooses the query mode from the bounds supplied to `findVisibleMilestones`.
+
+Pass `{ colors: false }` to `duplicateFilterWarning` to suppress color,
+or `{ colors: true }` to request it. Leaving the option unset uses the
+terminal's color setting. `NO_COLOR` continues to suppress color.

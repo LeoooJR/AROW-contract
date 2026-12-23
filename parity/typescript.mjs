@@ -43,58 +43,93 @@ const exchangeSchema = JSON.parse(
 );
 const exchange = ajv.addSchema(railwaySchema).compile(exchangeSchema);
 const railwayWire = ajv.getSchema(railwaySchema.$id);
-const sectionId = (code, rank) => new RailwaySectionId(code, rank);
-const pointId = (code, rank, position) =>
-  new MilestoneId(sectionId(code, rank), position);
-const point = (milestone) => milestone?.toGeoJSON() ?? null;
-const section = (value) =>
-  value === undefined
-    ? null
-    : {
-        id: value.id.value,
-        name: value.name,
-        geometry: value.geometry,
-        range: value.milestoneRange ?? null,
-      };
-const line = (railway) => ({
-  code: railway.code,
-  name: railway.name,
-  sections: railway.sections.map(section),
-});
-const bounds = (value) => ({
-  first: point(value.first),
-  last: point(value.last),
-});
-const neighbours = (value) =>
-  value === undefined
-    ? null
-    : {
-        current: point(value.current),
-        previous: point(value.previous),
-        next: point(value.next),
-        positionInSection: value.positionInSection,
-        total: value.total,
-      };
-const makeLines = (values) =>
-  values.map(
-    ([code, name]) =>
-      new Railway({
+const sectionId =
+  /** Construct the portable section key used by the fixture operations. */ (
+    code,
+    rank,
+  ) => new RailwaySectionId(code, rank);
+const pointId =
+  /** Construct an exact milestone identity from the fixture’s section and PK. */ (
+    code,
+    rank,
+    position,
+  ) => new MilestoneId(sectionId(code, rank), position);
+const point =
+  /** Normalize absent point results to the shared JSON null representation. */ (
+    milestone,
+  ) => milestone?.toGeoJSON() ?? null;
+const section =
+  /** Encode a section with the nullable range used for parity comparisons. */ (
+    value,
+  ) =>
+    value === undefined
+      ? null
+      : {
+          id: value.id.value,
+          name: value.name,
+          geometry: value.geometry,
+          range: value.milestoneRange ?? null,
+        };
+const line =
+  /** Encode a catalogue entry without retaining the parent references on its sections. */ (
+    railway,
+  ) => ({
+    code: railway.code,
+    name: railway.name,
+    sections: railway.sections.map(section),
+  });
+const bounds =
+  /** Expose the two endpoint features in the shared comparison shape. */ (
+    value,
+  ) => ({
+    first: point(value.first),
+    last: point(value.last),
+  });
+const neighbours =
+  /** Expose adjacent features and the current position in the section. */ (
+    value,
+  ) =>
+    value === undefined
+      ? null
+      : {
+          current: point(value.current),
+          previous: point(value.previous),
+          next: point(value.next),
+          positionInSection: value.positionInSection,
+          total: value.total,
+        };
+const makeLines =
+  /** Construct minimal valid railway entries from fixture codes and names. */ (
+    values,
+  ) =>
+    values.map(
+      /** Attach a placeholder section to make each fixture railway searchable. */ ([
         code,
         name,
-        sections: [{ sectionRank: 1, geometry: { status: "absent" } }],
-      }),
-  );
-const request = JSON.parse(readFileSync(0, "utf8"), (_key, value) =>
-  value?.$number === "-0" ? -0 : value,
+      ]) =>
+        new Railway({
+          code,
+          name,
+          sections: [{ sectionRank: 1, geometry: { status: "absent" } }],
+        }),
+    );
+const request = JSON.parse(
+  readFileSync(0, "utf8"),
+  /** Recover the negative zero marker from the parity request. */ (
+    _key,
+    value,
+  ) => (value?.$number === "-0" ? -0 : value),
 );
 const databasePath = join(request.bundle, "railway_reference.sqlite");
 const geojsonPath = join(request.bundle, "lignes-par-type.geojson");
 const expectedSnapshot = request.summary ?? EXPECTED_RAILWAY_SNAPSHOT;
 const database = new DatabaseSync(databasePath, { readOnly: true });
 const db = {
+  /** Adapt the repository’s SQLite interface to the Node database used by parity checks. */
   async getAllAsync(sql, ...params) {
     return database.prepare(sql).all(...params);
   },
+  /** Normalize Node’s missing query row to the null expected by the repository. */
   async getFirstAsync(sql, ...params) {
     return database.prepare(sql).get(...params) ?? null;
   },
@@ -102,19 +137,38 @@ const db = {
 const operations = {
   line_code: ids.canonicalRailwayLineCode,
   is_line_code: ids.isCanonicalRailwayLineCode,
-  section_id: (...args) => sectionId(...args).value,
-  section_rank: (rank) => Number.isSafeInteger(rank) && rank > 0,
-  milestone_id: (...args) => pointId(...args).value,
+  section_id:
+    /** Expose the canonical section identity to the fixture comparison. */ (
+      code,
+      rank,
+    ) => sectionId(code, rank).value,
+  section_rank:
+    /** Compare positive section ranks using the same numeric constraints as the domain key. */ (
+      rank,
+    ) => Number.isSafeInteger(rank) && rank > 0,
+  milestone_id:
+    /** Expose the canonical milestone identity to the fixture comparison. */ (
+      code,
+      rank,
+      position,
+    ) => pointId(code, rank, position).value,
   valid_position: pk.isKilometricPosition,
   parse_pk: pk.parseMilestoneLabel,
   parse_input_label: pk.parseMilestoneInputLabel,
   label_matches: pk.isMilestoneLabelForPosition,
   paste_pk: input.parsePastedMilestone,
   sanitize: input.sanitizeMilestonePart,
-  validate_pk: (range, ...args) =>
-    input.validateMilestoneInput(range ?? undefined, ...args),
-  step_pk: (range, ...args) =>
-    input.stepMilestoneKilometer(range ?? undefined, ...args),
+  validate_pk:
+    /** Classify fixture input against the decoded section limits. */ (
+      range,
+      kilometer,
+      metric,
+    ) => input.validateMilestoneInput(range ?? undefined, kilometer, metric),
+  step_pk: /** Build the input record needed to step a fixture PK. */ (
+    range,
+    value,
+    direction,
+  ) => input.stepMilestoneKilometer(range ?? undefined, value, direction),
   degrees: angle.normalizeDegrees,
   longitude: angle.normalizeLongitude,
   viewport: viewport.normalizedViewportBounds,
@@ -127,59 +181,139 @@ const operations = {
   format_location: format.formatLocationDescriptor,
   visibility_class: visibility.milestoneVisibilityClassForPosition,
   is_visibility_class: visibility.isMilestoneVisibilityClass,
-  display_classes: () => visibility.MILESTONE_DISPLAY_CLASSES,
-  endpoints: (first, last, count) =>
-    areValidRecordedSectionEndpoints([first, last], count),
+  display_classes:
+    /** Expose the map zoom policy to the fixture comparison. */ () =>
+      visibility.MILESTONE_DISPLAY_CLASSES,
+  endpoints:
+    /** Adapt separate fixture endpoint values to the TypeScript tuple. */ (
+      first,
+      last,
+      count,
+    ) => areValidRecordedSectionEndpoints([first, last], count),
   point_row: records.decodeKilometricPointDatabaseRow,
   section_row: records.decodeRailwaySectionDatabaseRow,
-  map_point: (row, context) => point(milestoneFromDatabaseRow(row, context)),
-  map_bounds: (rows) => bounds(milestoneRowsToBounds(rows)),
-  map_neighbours: (...args) => neighbours(milestoneRowsToNeighbours(...args)),
-  map_catalogue: (rows) => searchableSectionRowsToRailways(rows).map(line),
-  decode_milestone: (feature) => point(maps.milestoneFromFeature(feature)),
-  decode_section: (feature) => section(maps.railwayFromFeature(feature)),
-  encode_milestone: (id, coordinates, label) =>
-    point(new Milestone({ id: pointId(...id), coordinates, label })),
+  map_point:
+    /** Compare a database point in its portable feature representation. */ (
+      row,
+      context,
+    ) => point(milestoneFromDatabaseRow(row, context)),
+  map_bounds: /** Encode boundary rows for fixture comparison. */ (rows) =>
+    bounds(milestoneRowsToBounds(rows)),
+  map_neighbours:
+    /** Compare neighbouring point rows using the shared response shape. */ (
+      current,
+      previous,
+      following,
+    ) => neighbours(milestoneRowsToNeighbours(current, previous, following)),
+  map_catalogue: /** Encode the catalogue assembled from fixture rows. */ (
+    rows,
+  ) => searchableSectionRowsToRailways(rows).map(line),
+  decode_milestone:
+    /** Compare point decoding and canonical re-encoding in one fixture. */ (
+      feature,
+    ) => point(maps.milestoneFromFeature(feature)),
+  decode_section: /** Translate a rendered section to the comparison shape. */ (
+    feature,
+  ) => section(maps.railwayFromFeature(feature)),
+  encode_milestone:
+    /** Build a domain point from the fixture's identity, coordinates and label. */ (
+      id,
+      coordinates,
+      label,
+    ) => point(new Milestone({ id: pointId(...id), coordinates, label })),
   normalize_geojson: geometry.normalizeRailwayGeoJson,
   parse_geojson: geometry.parseRailwaySections,
   normalize_text: normalizeSearchText,
   query_ready: search.isRailwayQueryReady,
-  sort_name: (lines) =>
-    search.sortRailwaysByName(makeLines(lines)).map(({ code }) => code),
-  sort_code: (lines) =>
-    search.sortRailwaysByCode(makeLines(lines)).map(({ code }) => code),
-  search: (lines, query, limit) =>
+  sort_name: /** Compare catalogue name order using stable line identities. */ (
+    lines,
+  ) =>
     search
-      .searchRailways(makeLines(lines), query, limit)
-      .map(({ code }) => code),
-  find_milestone: async (...args) =>
-    point(await repository.findMilestone(db, pointId(...args))),
-  find_bounds: async (...args) =>
-    bounds(await repository.findRailwayMilestoneBounds(db, sectionId(...args))),
-  find_neighbours: async (...args) =>
-    neighbours(await repository.findMilestoneNeighbours(db, pointId(...args))),
-  find_visible: async (...args) =>
-    (await repository.findVisibleMilestones(db, ...args)).map(point),
-  load_catalogue: async () =>
+      .sortRailwaysByName(makeLines(lines))
+      .map(/** Compare the identities in result order. */ ({ code }) => code),
+  sort_code: /** Compare catalogue code order using stable line identities. */ (
+    lines,
+  ) =>
     search
-      .sortRailwaysByName(await repository.loadSearchableRailways(db))
-      .map(line),
-  search_catalogue: async (query) =>
-    search
-      .searchRailways(await repository.loadSearchableRailways(db), query)
-      .map(({ code }) => code),
-  validate_database: () =>
-    validateRailwayDatabase(databasePath, expectedSnapshot),
-  validate_assets: (file) =>
-    validateBundledRailwayAssets({
-      databasePath,
-      geojsonPath: file ? join(request.bundle, file) : geojsonPath,
-      expectedSnapshot,
-    }),
-  railway_wire: (value) => railwayWire(value),
-  exchange_wire: (value) => exchange(value),
+      .sortRailwaysByCode(makeLines(lines))
+      .map(/** Compare the identities in result order. */ ({ code }) => code),
+  search:
+    /** Compare search ranking without including generated fixture sections. */ (
+      lines,
+      query,
+      limit,
+    ) =>
+      search
+        .searchRailways(makeLines(lines), query, limit)
+        .map(/** Compare the identities in result order. */ ({ code }) => code),
+  find_milestone:
+    /** Compare exact lookup against the open reference bundle. */ async (
+      code,
+      rank,
+      position,
+    ) =>
+      point(await repository.findMilestone(db, pointId(code, rank, position))),
+  find_bounds:
+    /** Compare the recorded bounds of a section in the open bundle. */ async (
+      code,
+      rank,
+    ) =>
+      bounds(
+        await repository.findRailwayMilestoneBounds(db, sectionId(code, rank)),
+      ),
+  find_neighbours:
+    /** Compare neighbour lookup against the open reference bundle. */ async (
+      code,
+      rank,
+      position,
+    ) =>
+      neighbours(
+        await repository.findMilestoneNeighbours(
+          db,
+          pointId(code, rank, position),
+        ),
+      ),
+  find_visible:
+    /** Compare points selected by the viewport and zoom policy. */ async (
+      bounds,
+      classes,
+    ) =>
+      (await repository.findVisibleMilestones(db, bounds, classes)).map(point),
+  load_catalogue:
+    /** Compare the persisted catalogue in its display order. */ async () =>
+      search
+        .sortRailwaysByName(await repository.loadSearchableRailways(db))
+        .map(line),
+  search_catalogue:
+    /** Compare ranked identities from the persisted catalogue. */ async (
+      query,
+    ) =>
+      search
+        .searchRailways(await repository.loadSearchableRailways(db), query)
+        .map(/** Compare the identities in result order. */ ({ code }) => code),
+  validate_database:
+    /** Run the packaged database checks on the fixture bundle. */ () =>
+      validateRailwayDatabase(databasePath, expectedSnapshot),
+  validate_assets:
+    /** Validate the fixture database with its selected geometry asset. */ (
+      file,
+    ) =>
+      validateBundledRailwayAssets({
+        databasePath,
+        geojsonPath: file ? join(request.bundle, file) : geojsonPath,
+        expectedSnapshot,
+      }),
+  railway_wire:
+    /** Reduce railway schema validation to the fixture's acceptance flag. */ (
+      value,
+    ) => railwayWire(value),
+  exchange_wire:
+    /** Reduce exchange schema validation to the fixture's acceptance flag. */ (
+      value,
+    ) => exchange(value),
 };
 
+/** Preserve special numeric results in JSON for comparison with Python. */
 function encode(value) {
   if (typeof value !== "number") return value === undefined ? null : value;
   if (Object.is(value, -0)) return { $number: "-0" };
@@ -202,7 +336,10 @@ try {
   process.stdout.write(
     JSON.stringify(
       { operations: Object.keys(operations).sort(), results },
-      (_key, value) => encode(value),
+      /** Encode results with the shared representations of non-JSON numbers. */ (
+        _key,
+        value,
+      ) => encode(value),
     ),
   );
 } finally {

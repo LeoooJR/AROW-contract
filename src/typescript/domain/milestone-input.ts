@@ -1,4 +1,7 @@
-import { parseMilestoneInputLabel } from "./kilometric-position.ts";
+import {
+  parseMilestoneInputLabel,
+  METRES_PER_KILOMETRE,
+} from "./kilometric-position.ts";
 import type { RailwayMilestoneRange } from "./railway-milestone-range.ts";
 
 export interface MilestoneInput {
@@ -11,6 +14,7 @@ export type MilestoneInputResolution =
   | { readonly status: "out-of-range"; readonly range: RailwayMilestoneRange }
   | { readonly status: "ready"; readonly positionMeters: number };
 
+/** Keep only ASCII digits in a PK field and enforce its optional display length. */
 export function sanitizeMilestonePart(
   value: string,
   maximumLength?: number,
@@ -19,6 +23,7 @@ export function sanitizeMilestonePart(
   return digits.slice(0, maximumLength);
 }
 
+/** Read a pasted PK with the prefix and whitespace users commonly copy. */
 export function parsePastedMilestone(
   value: string,
 ): MilestoneInput | undefined {
@@ -27,6 +32,7 @@ export function parsePastedMilestone(
   return { kilometer: parsed.kilometer, metric: parsed.metric };
 }
 
+/** Distinguish incomplete fields from a known position outside the selected section. */
 export function validateMilestoneInput(
   range: RailwayMilestoneRange | undefined,
   kilometer: string,
@@ -51,6 +57,7 @@ export function validateMilestoneInput(
   return { status: "ready", positionMeters };
 }
 
+/** Advance the kilometre field while keeping the result within recorded bounds. */
 export function stepMilestoneKilometer(
   range: RailwayMilestoneRange | undefined,
   input: MilestoneInput,
@@ -61,12 +68,15 @@ export function stepMilestoneKilometer(
   const current = /^\d+$/.test(input.kilometer) ? Number(input.kilometer) : NaN;
   const kilometer = String(
     startsAtMinimum
-      ? Math.floor(range.minimumPositionMeters / 1000)
+      ? Math.floor(range.minimumPositionMeters / METRES_PER_KILOMETRE)
       : current + direction,
   );
   const metric =
     startsAtMinimum && input.metric === ""
-      ? String(range.minimumPositionMeters % 1000).padStart(3, "0")
+      ? String(range.minimumPositionMeters % METRES_PER_KILOMETRE).padStart(
+          3,
+          "0",
+        )
       : input.metric;
   return validateMilestoneInput(range, kilometer, metric).status === "ready"
     ? { kilometer, metric }

@@ -10,6 +10,7 @@ import {
 } from "../snapshot/asset-validation.ts";
 import { validateImportReport } from "./import-report.ts";
 
+/** Check whether a locally prepared database and its import audit agree with the snapshot. */
 export function validateRailwayAssets(
   options: RailwayAssetValidationOptions = {},
 ): void {

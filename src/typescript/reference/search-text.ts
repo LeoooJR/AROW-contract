@@ -1,6 +1,20 @@
 import { normalizeDecomposedSearchText } from "../normalize-decomposed-search-text.ts";
 import { unicode } from "./search-unicode.generated.ts";
 
+/** Build a canonical decomposition using the packaged Unicode version. */
+export function decomposedSearchText(value: string): string {
+  const characters: string[] = [];
+  for (const character of value) appendDecomposition(character, characters);
+  for (let index = 1; index < characters.length; index++) {
+    const character = characters[index];
+    const combining = unicode.combiningClass[character] ?? 0;
+    if (combining !== 0)
+      insertCombiningCharacter(characters, index, character, combining);
+  }
+  return characters.join("");
+}
+
+/** Expand the pinned Unicode decomposition tree in its defined order, including algorithmic Hangul. */
 function appendDecomposition(character: string, output: string[]): void {
   const syllable = character.codePointAt(0)! - 0xac00;
   if (syllable >= 0 && syllable < 11172) {
@@ -17,31 +31,31 @@ function appendDecomposition(character: string, output: string[]): void {
   else for (const part of decomposition) appendDecomposition(part, output);
 }
 
-export function decomposedSearchText(value: string): string {
-  const characters: string[] = [];
-  for (const character of value) appendDecomposition(character, characters);
-  for (let index = 1; index < characters.length; index++) {
-    const character = characters[index];
-    const combining = unicode.combiningClass[character] ?? 0;
-    if (combining === 0) continue;
-    let position = index;
-    while (
-      position > 0 &&
-      (unicode.combiningClass[characters[position - 1]] ?? 0) > combining
-    ) {
-      characters[position] = characters[position - 1];
-      position--;
+/** Keep combining marks in stable canonical order within their starter. */
+function insertCombiningCharacter(
+  characters: string[],
+  index: number,
+  character: string,
+  combining: number,
+): void {
+  for (let position = index; position > 0; position--) {
+    const previous = characters[position - 1];
+    if ((unicode.combiningClass[previous] ?? 0) <= combining) {
+      characters[position] = character;
+      return;
     }
-    characters[position] = character;
+    characters[position] = previous;
   }
-  return characters.join("");
+  characters[0] = character;
 }
 
+/** Build the value used for case- and accent-insensitive railway search. */
 export function normalizeSearchText(value: string): string {
   return normalizeDecomposedSearchText(decomposedSearchText(value));
 }
 
 // ECMAScript's native string ordering compares UTF-16 code units.
+/** Compare Unicode code points so supplementary characters sort identically in both packages. */
 export function compareCodePoints(left: string, right: string): number {
   const leftPoints = [...left];
   const rightPoints = [...right];

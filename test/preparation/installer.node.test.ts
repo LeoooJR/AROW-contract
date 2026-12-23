@@ -32,6 +32,7 @@ import type {
   SetupOptions,
 } from "../../src/preparation/import/types.ts";
 
+/** Prepare the includes used by the surrounding test cases. */
 function includes(message: string): RegExp {
   return new RegExp(RegExp.escape(message));
 }
@@ -97,10 +98,12 @@ interface RailwayFixtures {
   readonly manifest: RailwayResources;
 }
 
+/** Prepare the checksum used by the surrounding test cases. */
 function checksum(buffer: Uint8Array): string {
   return createHash("sha256").update(buffer).digest("hex");
 }
 
+/** Prepare the fixture resources used by the surrounding test cases. */
 function fixtureResources(): RailwayFixtures {
   const geojson = Buffer.from(JSON.stringify(RAW_GEOJSON));
   const milestones = Buffer.from(RAW_CSV, "latin1");
@@ -128,37 +131,52 @@ function fixtureResources(): RailwayFixtures {
   };
 }
 
+/** Prepare the fixture fetch used by the surrounding test cases. */
 function fixtureFetch(
   buffers: ReadonlyMap<string, Uint8Array>,
 ): Mock<FetchImplementation> {
-  return mock.fn(async (input: string | URL) => {
-    const body = buffers.get(input.toString());
-    if (body === undefined) {
-      return new Response("Not found", { status: 404 });
-    }
-    return new Response(Uint8Array.from(body).buffer, {
-      headers: { "content-type": "application/octet-stream" },
-    });
-  });
+  return mock.fn(
+    /** Supply a deterministic response for the caller under test. */ async (
+      input: string | URL,
+    ): Promise<import("undici-types").Response> => {
+      const body = buffers.get(input.toString());
+      if (body === undefined) {
+        return new Response("Not found", { status: 404 });
+      }
+      return new Response(Uint8Array.from(body).buffer, {
+        headers: { "content-type": "application/octet-stream" },
+      });
+    },
+  );
 }
 
-describe("railway database setup", () => {
+describe("railway database setup", /** Exercise railway database setup across its supported and rejected inputs. */ function registerRailwayDatabaseSetup(): void {
   let directory: string;
   let databasePath: string;
   let geojsonPath: string;
 
-  beforeEach(() => {
-    directory = mkdtempSync(join(tmpdir(), "arow-railway-database-"));
-    databasePath = join(directory, "railway_reference.sqlite");
-    geojsonPath = join(directory, "lignes-par-type.geojson");
-  });
+  beforeEach(
+    /** Set up or exercise this case for the surrounding assertion. */ (): void => {
+      directory = mkdtempSync(join(tmpdir(), "arow-railway-database-"));
+      databasePath = join(directory, "railway_reference.sqlite");
+      geojsonPath = join(directory, "lignes-par-type.geojson");
+    },
+  );
 
-  afterEach(() => {
-    rmSync(directory, { force: true, recursive: true });
-  });
+  afterEach(
+    /** Set up or exercise this case for the surrounding assertion. */ (): void => {
+      rmSync(directory, { force: true, recursive: true });
+    },
+  );
 
+  /** Prepare the fixture setup options used by the surrounding test cases. */
   function fixtureSetupOptions(
-    logger: GenerationLogger = { log: () => undefined, warn: () => undefined },
+    logger: GenerationLogger = {
+      log: /** Supply a deterministic response for the caller under test. */ (): undefined =>
+        undefined,
+      warn: /** Supply a deterministic response for the caller under test. */ (): undefined =>
+        undefined,
+    },
   ) {
     const { buffers, manifest } = fixtureResources();
     return {
@@ -171,10 +189,12 @@ describe("railway database setup", () => {
     } satisfies SetupOptions;
   }
 
+  /** Prepare the generate valid fixture assets used by the surrounding test cases. */
   async function generateValidFixtureAssets(): Promise<void> {
     await setupRailwayDatabase(fixtureSetupOptions());
   }
 
+  /** Prepare the expect setup failure preserves outputs used by the surrounding test cases. */
   async function expectSetupFailurePreservesOutputs(
     fixtures: RailwayFixtures,
     expectedMessage: string,
@@ -207,14 +227,16 @@ describe("railway database setup", () => {
       "existing report",
     );
     assert.equal(
-      readdirSync(directory).some((name) =>
-        name.startsWith(".railway-database-"),
+      readdirSync(directory).some(
+        /** Set up or exercise this case for the surrounding assertion. */ (
+          name: string,
+        ): boolean => name.startsWith(".railway-database-"),
       ),
       false,
     );
   }
 
-  test("downloads, validates, and deterministically prepares all assets", async () => {
+  test("downloads, validates, and deterministically prepares all assets", /** Exercise the case where downloads, validates, and deterministically prepares all assets. */ async function verifyDownloadsValidatesAndDeterministicallyPreparesAllAssets(): Promise<void> {
     const logger = {
       log: mock.fn<(message: string) => void>(),
       warn: mock.fn<(message: string) => void>(),
@@ -224,8 +246,15 @@ describe("railway database setup", () => {
 
     assert.deepEqual(await setupRailwayDatabase(options), FIXTURE_SNAPSHOT);
     assert.ok(
-      logger.warn.mock.calls.some(({ arguments: args }) =>
-        args.includes("Skipped unsupported milestone D+000 at CSV line 4"),
+      logger.warn.mock.calls.some(
+        /** Set up or exercise this case for the surrounding assertion. */ ({
+          arguments: args,
+        }: test.MockFunctionCall<
+          (message: string) => void,
+          void,
+          [message: string]
+        >): boolean =>
+          args.includes("Skipped unsupported milestone D+000 at CSV line 4"),
       ),
     );
 
@@ -289,34 +318,36 @@ describe("railway database setup", () => {
     assert.equal(fetchImplementation.mock.callCount(), 4);
   });
 
-  test("validates prepared railway assets without modifying them", async () => {
+  test("validates prepared railway assets without modifying them", /** Verify that the implementation validates prepared railway assets without modifying them. */ async function verifyValidatesPreparedRailwayAssetsWithoutModifyingThem(): Promise<void> {
     await generateValidFixtureAssets();
     const originalGeojson = readFileSync(geojsonPath);
     const originalDatabase = readFileSync(databasePath);
 
-    assert.doesNotThrow(() =>
-      validateRailwayAssets({
-        databasePath,
-        expectedSnapshot: FIXTURE_SNAPSHOT,
-        geojsonPath,
-      }),
+    assert.doesNotThrow(
+      /** Invoke the operation with the accepted input under test. */ (): void =>
+        validateRailwayAssets({
+          databasePath,
+          expectedSnapshot: FIXTURE_SNAPSHOT,
+          geojsonPath,
+        }),
     );
     assert.deepEqual(readFileSync(geojsonPath), originalGeojson);
     assert.deepEqual(readFileSync(databasePath), originalDatabase);
   });
 
-  test("build validation needs no import report while local validation requires it", async () => {
+  test("build validation needs no import report while local validation requires it", /** Exercise the case where build validation needs no import report while local validation requires it. */ async function verifyBuildValidationNeedsNoImportReportWhile(): Promise<void> {
     await generateValidFixtureAssets();
     rmSync(join(directory, "railway_reference.import-report.json"));
-    assert.doesNotThrow(() =>
-      validateBundledRailwayAssets({
-        databasePath,
-        geojsonPath,
-        expectedSnapshot: FIXTURE_SNAPSHOT,
-      }),
+    assert.doesNotThrow(
+      /** Invoke the operation with the accepted input under test. */ (): void =>
+        validateBundledRailwayAssets({
+          databasePath,
+          geojsonPath,
+          expectedSnapshot: FIXTURE_SNAPSHOT,
+        }),
     );
     assert.throws(
-      () =>
+      /** Invoke the operation with the invalid input under test. */ (): void =>
         validateRailwayAssets({
           databasePath,
           geojsonPath,
@@ -326,11 +357,11 @@ describe("railway database setup", () => {
     );
   });
 
-  test("reports a missing GeoJSON asset with setup guidance", async () => {
+  test("reports a missing GeoJSON asset with setup guidance", /** Exercise the case where reports a missing GeoJSON asset with setup guidance. */ async function verifyReportsAMissingGeoJSONAssetWithSetup(): Promise<void> {
     await generateValidFixtureAssets();
 
     assert.throws(
-      () =>
+      /** Invoke the operation with the invalid input under test. */ (): void =>
         validateRailwayAssets({
           databasePath,
           expectedSnapshot: FIXTURE_SNAPSHOT,
@@ -343,7 +374,7 @@ describe("railway database setup", () => {
       },
     );
     assert.throws(
-      () =>
+      /** Invoke the operation with the invalid input under test. */ (): void =>
         validateRailwayAssets({
           databasePath,
           expectedSnapshot: FIXTURE_SNAPSHOT,
@@ -355,19 +386,30 @@ describe("railway database setup", () => {
 
   each([undefined, "001000:2"])(
     "rejects a bundled feature with ID %s",
-    async (id) => {
+    /** Require rejection of a bundled feature with ID. */ async function verifyRejectsABundledFeatureWithID(
+      id: string | undefined,
+    ): Promise<void> {
       await generateValidFixtureAssets();
       const { geojson } = normalizeRailwayGeoJson(RAW_GEOJSON);
       writeFileSync(
         geojsonPath,
         JSON.stringify({
           ...geojson,
-          features: geojson.features.map((feature) => ({ ...feature, id })),
+          features: geojson.features.map(
+            /** Convert fixture values to the comparison shape used by this test. */ (
+              feature: import("../../src/typescript/reference/geometry-types.ts").RailwayFeature,
+            ): {
+              id: string | undefined;
+              geometry: import("../../src/typescript/reference/geometry-types.ts").RailwayGeometry;
+              properties: import("../../src/typescript/reference/geometry-types.ts").RailwayProperties;
+              type: "Feature";
+            } => ({ ...feature, id }),
+          ),
         }),
       );
 
       assert.throws(
-        () =>
+        /** Invoke the operation with the invalid input under test. */ (): void =>
           validateBundledRailwayAssets({
             databasePath,
             geojsonPath,
@@ -378,11 +420,11 @@ describe("railway database setup", () => {
     },
   );
 
-  test("reports a missing SQLite asset with setup guidance", async () => {
+  test("reports a missing SQLite asset with setup guidance", /** Exercise the case where reports a missing SQLite asset with setup guidance. */ async function verifyReportsAMissingSQLiteAssetWithSetup(): Promise<void> {
     await generateValidFixtureAssets();
 
     assert.throws(
-      () =>
+      /** Invoke the operation with the invalid input under test. */ (): void =>
         validateRailwayAssets({
           databasePath: join(directory, "missing.sqlite"),
           expectedSnapshot: FIXTURE_SNAPSHOT,
@@ -391,7 +433,7 @@ describe("railway database setup", () => {
       { message: includes("Railway SQLite asset is missing or invalid") },
     );
     assert.throws(
-      () =>
+      /** Invoke the operation with the invalid input under test. */ (): void =>
         validateRailwayAssets({
           databasePath: join(directory, "missing.sqlite"),
           expectedSnapshot: FIXTURE_SNAPSHOT,
@@ -401,12 +443,12 @@ describe("railway database setup", () => {
     );
   });
 
-  test("rejects malformed GeoJSON and corrupt SQLite assets", async () => {
+  test("rejects malformed GeoJSON and corrupt SQLite assets", /** Require rejection of malformed GeoJSON and corrupt SQLite assets. */ async function verifyRejectsMalformedGeoJSONAndCorruptSQLiteAssets(): Promise<void> {
     await generateValidFixtureAssets();
     writeFileSync(geojsonPath, "not JSON");
 
     assert.throws(
-      () =>
+      /** Invoke the operation with the invalid input under test. */ (): void =>
         validateRailwayAssets({
           databasePath,
           expectedSnapshot: FIXTURE_SNAPSHOT,
@@ -418,7 +460,7 @@ describe("railway database setup", () => {
     await generateValidFixtureAssets();
     writeFileSync(databasePath, "not SQLite");
     assert.throws(
-      () =>
+      /** Invoke the operation with the invalid input under test. */ (): void =>
         validateRailwayAssets({
           databasePath,
           expectedSnapshot: FIXTURE_SNAPSHOT,
@@ -428,11 +470,11 @@ describe("railway database setup", () => {
     );
   });
 
-  test("rejects assets whose counts do not match the expected snapshot", async () => {
+  test("rejects assets whose counts do not match the expected snapshot", /** Require rejection of assets whose counts do not match the expected snapshot. */ async function verifyRejectsAssetsWhoseCountsDoNotMatch(): Promise<void> {
     await generateValidFixtureAssets();
 
     assert.throws(
-      () =>
+      /** Invoke the operation with the invalid input under test. */ (): void =>
         validateRailwayAssets({
           databasePath,
           expectedSnapshot: { ...FIXTURE_SNAPSHOT, geometryCount: 2 },
@@ -446,7 +488,7 @@ describe("railway database setup", () => {
     );
 
     assert.throws(
-      () =>
+      /** Invoke the operation with the invalid input under test. */ (): void =>
         validateRailwayAssets({
           databasePath,
           expectedSnapshot: { ...FIXTURE_SNAPSHOT, milestoneCount: 4 },
@@ -460,7 +502,7 @@ describe("railway database setup", () => {
     );
   });
 
-  test("rejects a database built with the previous schema version", async () => {
+  test("rejects a database built with the previous schema version", /** Require rejection of a database built with the previous schema version. */ async function verifyRejectsADatabaseBuiltWithThePrevious(): Promise<void> {
     await generateValidFixtureAssets();
     const database = new DatabaseSync(databasePath);
     try {
@@ -470,7 +512,7 @@ describe("railway database setup", () => {
     }
 
     assert.throws(
-      () =>
+      /** Invoke the operation with the invalid input under test. */ (): void =>
         validateRailwayAssets({
           databasePath,
           expectedSnapshot: FIXTURE_SNAPSHOT,
@@ -480,7 +522,7 @@ describe("railway database setup", () => {
     );
   });
 
-  test("preserves existing outputs when a download checksum fails", async () => {
+  test("preserves existing outputs when a download checksum fails", /** Verify that the implementation preserves existing outputs when a download checksum fails. */ async function verifyPreservesExistingOutputsWhenADownloadChecksum(): Promise<void> {
     const { buffers, manifest } = fixtureResources();
     const invalidManifest: RailwayResources = {
       ...manifest,
@@ -498,7 +540,9 @@ describe("railway database setup", () => {
 
   each(["size", "timeout", "stream"])(
     "preserves outputs and waits for siblings after %s failure",
-    async (failure) => {
+    /** Verify that the implementation preserves outputs and waits for siblings after. */ async function verifyPreservesOutputsAndWaitsForSiblingsAfter(
+      failure: string,
+    ): Promise<void> {
       const fixtures = fixtureResources();
       let siblingFinished = false;
       let failedBodyCancelled = false;
@@ -510,30 +554,43 @@ describe("railway database setup", () => {
           timeoutMs: 20,
         },
       };
-      const fetchImplementation: FetchImplementation = async (input) => {
-        if (input.toString() === manifest.railwayGeojson.url) {
+      const fetchImplementation: FetchImplementation =
+        /** Supply a deterministic response for the caller under test. */ async (
+          input: string | URL,
+        ): Promise<import("undici-types").Response> => {
+          if (input.toString() === manifest.railwayGeojson.url) {
+            return new Response(
+              new ReadableStream<Uint8Array>({
+                /** Prepare the start used by the surrounding test cases. */
+                start(
+                  controller: import("stream/web").ReadableStreamController<
+                    Uint8Array<ArrayBufferLike>
+                  >,
+                ): void {
+                  if (failure === "size")
+                    controller.enqueue(Buffer.from("too big"));
+                  if (failure === "stream")
+                    controller.error(new Error("fixture stream failed"));
+                },
+                /** Prepare the cancel used by the surrounding test cases. */
+                cancel(): void {
+                  failedBodyCancelled = true;
+                },
+              }),
+            );
+          }
+          if (input.toString() === manifest.milestones.url) {
+            await new Promise(
+              /** Set up or exercise this case for the surrounding assertion. */ (
+                resolve: (value: unknown) => void,
+              ): NodeJS.Timeout => setTimeout(resolve, 50),
+            );
+            siblingFinished = true;
+          }
           return new Response(
-            new ReadableStream<Uint8Array>({
-              start(controller) {
-                if (failure === "size")
-                  controller.enqueue(Buffer.from("too big"));
-                if (failure === "stream")
-                  controller.error(new Error("fixture stream failed"));
-              },
-              cancel() {
-                failedBodyCancelled = true;
-              },
-            }),
+            Uint8Array.from(fixtures.buffers.get(input.toString())!).buffer,
           );
-        }
-        if (input.toString() === manifest.milestones.url) {
-          await new Promise((resolve) => setTimeout(resolve, 50));
-          siblingFinished = true;
-        }
-        return new Response(
-          Uint8Array.from(fixtures.buffers.get(input.toString())!).buffer,
-        );
-      };
+        };
       await expectSetupFailurePreservesOutputs(
         { ...fixtures, manifest },
         failure === "size"
@@ -548,7 +605,7 @@ describe("railway database setup", () => {
     },
   );
 
-  test("retains the first duplicate and skips unsupported PK formats", () => {
+  test("retains the first duplicate and skips unsupported PK formats", /** Exercise the case where retains the first duplicate and skips unsupported PK formats. */ function verifyRetainsTheFirstDuplicateAndSkipsUnsupported(): void {
     const parsed = parseMilestoneCsv(Buffer.from(RAW_CSV, "latin1"));
     assert.equal(parsed.milestones.length, 3);
     assert.deepEqual(parsed.duplicates, [
@@ -575,20 +632,28 @@ describe("railway database setup", () => {
     ]);
   });
 
-  test("rejects unexpected GeoJSON properties", () => {
+  test("rejects unexpected GeoJSON properties", /** Require rejection of unexpected GeoJSON properties. */ function verifyRejectsUnexpectedGeoJSONProperties(): void {
     const rawGeojson = {
       ...structuredClone(RAW_GEOJSON),
-      features: RAW_GEOJSON.features.map((feature, index) =>
-        index === 0
-          ? {
-              ...feature,
-              properties: { ...feature.properties, unexpected: true },
-            }
-          : feature,
+      features: RAW_GEOJSON.features.map(
+        /** Convert fixture values to the comparison shape used by this test. */ (
+          feature,
+          index: number,
+        ) =>
+          index === 0
+            ? {
+                ...feature,
+                properties: { ...feature.properties, unexpected: true },
+              }
+            : feature,
       ),
     };
-    assert.throws(() => normalizeRailwayGeoJson(rawGeojson), {
-      message: includes("contains unexpected property unexpected"),
-    });
+    assert.throws(
+      /** Invoke the operation with the invalid input under test. */ (): import("../../src/typescript/reference/geometry-types.ts").NormalizedRailwayData =>
+        normalizeRailwayGeoJson(rawGeojson),
+      {
+        message: includes("contains unexpected property unexpected"),
+      },
+    );
   });
 });

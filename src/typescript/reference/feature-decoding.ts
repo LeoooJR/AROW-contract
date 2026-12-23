@@ -25,6 +25,7 @@ interface RailwayMapFeature {
   readonly id?: string | number | undefined;
 }
 
+/** Check the identity and label fields needed to recover a rendered point. */
 function isMilestoneProperties(
   properties: unknown,
 ): properties is MilestoneGeoJSONProperties {
@@ -36,6 +37,7 @@ function isMilestoneProperties(
   );
 }
 
+/** Recover the exact milestone identity and position from a rendered map point. */
 export function milestoneFromFeature(
   feature: RailwayMapFeature,
 ): Milestone | undefined {
@@ -68,6 +70,7 @@ export function milestoneFromFeature(
   return feature.id === milestone.id.value ? milestone : undefined;
 }
 
+/** Check the fields needed to recover the section and its geometry metadata. */
 function isRailwayProperties(
   properties: unknown,
 ): properties is RailwayProperties {
@@ -81,6 +84,7 @@ function isRailwayProperties(
   );
 }
 
+/** Recover the selected railway section from its rendered line feature. */
 export function railwayFromFeature(
   feature: RailwayMapFeature,
 ): RailwaySection | undefined {

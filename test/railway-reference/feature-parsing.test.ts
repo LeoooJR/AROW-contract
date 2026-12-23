@@ -36,7 +36,7 @@ const railway = {
   },
 };
 
-test("parses milestone identity, metadata and altitude without changing coordinates", () => {
+test("parses milestone identity, metadata and altitude without changing coordinates", /** Verify that the implementation parses milestone identity, metadata and altitude without changing coordinates. */ function verifyParsesMilestoneIdentityMetadataAndAltitudeWithout(): void {
   assert.equal(milestoneFromFeature(point)?.id.value, milestone.id.value);
   assert.deepEqual(
     milestoneFromFeature({
@@ -80,11 +80,16 @@ each([
       ],
     },
   },
-])("ignores malformed milestone %#", (feature) => {
-  assert.equal(milestoneFromFeature(feature), undefined);
-});
+])(
+  "ignores malformed milestone %#",
+  /** Verify that the implementation ignores malformed milestone %#. */ function verifyIgnoresMalformedMilestone(
+    feature,
+  ): void {
+    assert.equal(milestoneFromFeature(feature), undefined);
+  },
+);
 
-test("parses railway metadata independently of removed geometry PK labels", () => {
+test("parses railway metadata independently of removed geometry PK labels", /** Verify that the implementation parses railway metadata independently of removed geometry PK labels. */ function verifyParsesRailwayMetadataIndependentlyOfRemovedGeometry(): void {
   const section = railwayFromFeature(railway);
   assert.equal(section?.id.value, "340311:1");
   assert.equal(section?.name, "Raccordement");
@@ -108,11 +113,16 @@ each([
   { ...railway, properties: { ...railway.properties, type_ligne: null } },
   { ...railway, properties: { ...railway.properties, type_ligne: "\u3000" } },
   { ...railway, geometry: point.geometry },
-])("ignores malformed railway %#", (feature) => {
-  assert.equal(railwayFromFeature(feature), undefined);
-});
+])(
+  "ignores malformed railway %#",
+  /** Verify that the implementation ignores malformed railway %#. */ function verifyIgnoresMalformedRailway(
+    feature,
+  ): void {
+    assert.equal(railwayFromFeature(feature), undefined);
+  },
+);
 
-test("preserves whitespace around valid railway metadata", () => {
+test("preserves whitespace around valid railway metadata", /** Verify that the implementation preserves whitespace around valid railway metadata. */ function verifyPreservesWhitespaceAroundValidRailwayMetadata(): void {
   const section = railwayFromFeature({
     ...railway,
     properties: {
@@ -130,7 +140,7 @@ test("preserves whitespace around valid railway metadata", () => {
   });
 });
 
-test("accepts a rendered line without the coordinates required by reference GeoJSON", () => {
+test("accepts a rendered line without the coordinates required by reference GeoJSON", /** Require support for a rendered line without the coordinates required by reference GeoJSON. */ function verifyAcceptsARenderedLineWithoutTheCoordinates(): void {
   const rendered = {
     ...railway,
     geometry: { type: "MultiLineString" },
@@ -138,13 +148,13 @@ test("accepts a rendered line without the coordinates required by reference GeoJ
   };
   assert.equal(railwayFromFeature(rendered)?.id.value, railway.id);
   assert.throws(
-    () =>
+    /** Invoke the operation with the invalid input under test. */ (): readonly import("../../src/typescript/reference/geometry-types.ts").RailwaySectionWithGeometry[] =>
       parseRailwaySections({ type: "FeatureCollection", features: [rendered] }),
     /must contain line coordinates/,
   );
 });
 
-test("rejects malformed altitude and missing geometries on map hits", () => {
+test("rejects malformed altitude and missing geometries on map hits", /** Require rejection of malformed altitude and missing geometries on map hits. */ function verifyRejectsMalformedAltitudeAndMissingGeometriesOn(): void {
   for (const altitude of [NaN, Infinity, "172", null]) {
     assert.equal(
       milestoneFromFeature({

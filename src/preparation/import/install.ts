@@ -20,6 +20,7 @@ import type {
 } from "./types.ts";
 import type { GenerationSummary } from "../snapshot/types.ts";
 
+/** Stage all source files and let their downloads settle before handling a failure. */
 async function downloadRailwaySources(
   workspace: StagingWorkspace,
   resources: RailwayResources,
@@ -37,12 +38,17 @@ async function downloadRailwaySources(
       fetchImplementation,
     ),
   ]);
-  const failure = results.find((result) => result.status === "rejected");
+  const failure = results.find(
+    /** Choose the first failed download after all destinations have settled. */ (
+      result: PromiseSettledResult<void>,
+    ): result is PromiseRejectedResult => result.status === "rejected",
+  );
   if (failure !== undefined) {
     throw failure.reason;
   }
 }
 
+/** Summarize the published output and point users to the filtering audit. */
 function reportGeneration(
   { skipped, summary }: ReturnType<typeof buildStagedAssets>,
   logger: GenerationLogger,
@@ -61,6 +67,7 @@ function reportGeneration(
   );
 }
 
+/** Prepare and publish the local assets with rollback on installation failure. */
 export async function setupRailwayDatabase({
   databasePath = DEFAULT_RAILWAY_DATABASE_PATH,
   expectedSnapshot = EXPECTED_RAILWAY_SNAPSHOT,

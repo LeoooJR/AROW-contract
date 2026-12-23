@@ -31,36 +31,42 @@ const POINTS: readonly Milestone[] = [
 let directory: string;
 let path: string;
 
-beforeEach(() => {
-  directory = mkdtempSync(join(tmpdir(), "arow-source-consistency-"));
-  path = join(directory, "reference.sqlite");
-  const database = new DatabaseSync(path);
-  try {
-    database.exec(
-      "CREATE TABLE kilometric_points(code_ligne TEXT, rg_troncon INTEGER, position_m INTEGER, label TEXT, latitude REAL, longitude REAL)",
-    );
-    const insert = database.prepare(
-      "INSERT INTO kilometric_points VALUES (?, ?, ?, ?, ?, ?)",
-    );
-    for (const point of POINTS)
-      insert.run(
-        point.code,
-        point.rank,
-        point.positionMeters,
-        point.label,
-        point.latitude,
-        point.longitude,
+beforeEach(
+  /** Set up or exercise this case for the surrounding assertion. */ (): void => {
+    directory = mkdtempSync(join(tmpdir(), "arow-source-consistency-"));
+    path = join(directory, "reference.sqlite");
+    const database = new DatabaseSync(path);
+    try {
+      database.exec(
+        "CREATE TABLE kilometric_points(code_ligne TEXT, rg_troncon INTEGER, position_m INTEGER, label TEXT, latitude REAL, longitude REAL)",
       );
-  } finally {
-    database.close();
-  }
-});
+      const insert = database.prepare(
+        "INSERT INTO kilometric_points VALUES (?, ?, ?, ?, ?, ?)",
+      );
+      for (const point of POINTS)
+        insert.run(
+          point.code,
+          point.rank,
+          point.positionMeters,
+          point.label,
+          point.latitude,
+          point.longitude,
+        );
+    } finally {
+      database.close();
+    }
+  },
+);
 
-afterEach(() => rmSync(directory, { recursive: true, force: true }));
+afterEach(
+  /** Set up or exercise this case for the surrounding assertion. */ (): void =>
+    rmSync(directory, { recursive: true, force: true }),
+);
 
-test("compares SQLite directly with accepted CSV identities, labels and coordinates", () => {
-  assert.doesNotThrow(() =>
-    validateImportedMilestones(path, [...POINTS].reverse()),
+test("compares SQLite directly with accepted CSV identities, labels and coordinates", /** Exercise the case where compares SQLite directly with accepted CSV identities, labels and coordinates. */ function verifyComparesSQLiteDirectlyWithAcceptedCSVIdentities(): void {
+  assert.doesNotThrow(
+    /** Invoke the operation with the accepted input under test. */ (): void =>
+      validateImportedMilestones(path, [...POINTS].reverse()),
   );
 });
 
@@ -95,19 +101,31 @@ each([
     "INSERT INTO kilometric_points VALUES ('001000', 1, 300, '0+300', 48, 2)",
     "disagrees with accepted CSV milestone",
   ],
-])("rejects an inconsistent %s", (_description, sql, message) => {
-  const database = new DatabaseSync(path);
-  try {
-    database.exec(sql);
-  } finally {
-    database.close();
-  }
-  assert.throws(() => validateImportedMilestones(path, POINTS), message);
-});
+])(
+  "rejects an inconsistent %s",
+  /** Require rejection of an inconsistent. */ function verifyRejectsAnInconsistent(
+    _description: string,
+    sql: string,
+    message: string,
+  ): void {
+    const database = new DatabaseSync(path);
+    try {
+      database.exec(sql);
+    } finally {
+      database.close();
+    }
+    assert.throws(
+      /** Invoke the operation with the invalid input under test. */ (): void =>
+        validateImportedMilestones(path, POINTS),
+      message,
+    );
+  },
+);
 
-test("rejects duplicate identities in accepted records", () => {
+test("rejects duplicate identities in accepted records", /** Require rejection of duplicate identities in accepted records. */ function verifyRejectsDuplicateIdentitiesInAcceptedRecords(): void {
   assert.throws(
-    () => validateImportedMilestones(path, [...POINTS, POINTS[0]]),
+    /** Invoke the operation with the invalid input under test. */ (): void =>
+      validateImportedMilestones(path, [...POINTS, POINTS[0]]),
     { message: new RegExp("duplicate identities") },
   );
 });

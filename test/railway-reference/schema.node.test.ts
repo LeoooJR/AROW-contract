@@ -10,6 +10,7 @@ import {
   RAILWAY_SECTIONS_TABLE,
 } from "../../src/typescript/reference/schema.ts";
 
+/** Prepare the create database used by the surrounding test cases. */
 function createDatabase(): DatabaseSync {
   const database = new DatabaseSync(":memory:");
   database.exec("PRAGMA foreign_keys = ON");
@@ -41,18 +42,22 @@ const VALID_POINT = [
   0,
 ] as const;
 
-describe("generated railway reference DDL", () => {
+describe("generated railway reference DDL", /** Exercise generated railway reference DDL across its supported and rejected inputs. */ function registerGeneratedRailwayReferenceDDL(): void {
   let database: DatabaseSync;
 
-  beforeEach(() => {
-    database = createDatabase();
-  });
+  beforeEach(
+    /** Set up or exercise this case for the surrounding assertion. */ (): void => {
+      database = createDatabase();
+    },
+  );
 
-  afterEach(() => {
-    database.close();
-  });
+  afterEach(
+    /** Set up or exercise this case for the surrounding assertion. */ (): void => {
+      database.close();
+    },
+  );
 
-  test("accepts geometric and fallback sections with valid points", () => {
+  test("accepts geometric and fallback sections with valid points", /** Require support for geometric and fallback sections with valid points. */ function verifyAcceptsGeometricAndFallbackSectionsWithValid(): void {
     database
       .prepare(
         "INSERT INTO railway_sections VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -78,12 +83,21 @@ describe("generated railway reference DDL", () => {
         integrity_check: "ok",
       },
     );
-    assert.doesNotThrow(() => database.exec("COMMIT"));
+    assert.doesNotThrow(
+      /** Invoke the operation with the accepted input under test. */ (): void =>
+        database.exec("COMMIT"),
+    );
     assert.deepEqual(
       database
         .prepare("PRAGMA foreign_key_check")
         .all()
-        .map((row) => ({ ...row })),
+        .map(
+          /** Convert fixture values to the comparison shape used by this test. */ (
+            row: Record<string, import("node:sqlite").SQLOutputValue>,
+          ): { [x: string]: import("node:sqlite").SQLOutputValue } => ({
+            ...row,
+          }),
+        ),
       [],
     );
   });
@@ -102,15 +116,50 @@ describe("generated railway reference DDL", () => {
       "partial geometry",
       [...VALID_SECTION.slice(0, 2), null, ...VALID_SECTION.slice(3)],
     ],
-  ])("rejects invalid section %s", (_description, values) => {
-    assert.throws(() =>
-      database
-        .prepare(
-          "INSERT INTO railway_sections VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        )
-        .run(...values),
-    );
-  });
+  ])(
+    "rejects invalid section %s",
+    /** Require rejection of invalid section. */ function verifyRejectsInvalidSection(
+      _description:
+        | string
+        | (string | 0 | 1 | 3 | 509000)[]
+        | (number | "Ligne" | "Ligne de test" | "893000" | "gaia-id")[]
+        | (
+            | 0
+            | 1
+            | 3
+            | "Ligne"
+            | "Ligne de test"
+            | 509000
+            | "893000"
+            | "gaia-id"
+            | null
+          )[],
+      values:
+        | string
+        | (string | 0 | 1 | 3 | 509000)[]
+        | (number | "Ligne" | "Ligne de test" | "893000" | "gaia-id")[]
+        | (
+            | 0
+            | 1
+            | 3
+            | "Ligne"
+            | "Ligne de test"
+            | 509000
+            | "893000"
+            | "gaia-id"
+            | null
+          )[],
+    ): void {
+      assert.throws(
+        /** Invoke the operation with the invalid input under test. */ (): import("node:sqlite").StatementResultingChanges =>
+          database
+            .prepare(
+              "INSERT INTO railway_sections VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            )
+            .run(...values),
+      );
+    },
+  );
 
   each([
     ["line code", ["89300", ...VALID_POINT.slice(1)]],
@@ -137,35 +186,77 @@ describe("generated railway reference DDL", () => {
     ["oversized class", [...VALID_POINT.slice(0, 7), 4]],
     ["null class", [...VALID_POINT.slice(0, 7), null]],
     ["fractional class", [...VALID_POINT.slice(0, 7), 0.5]],
-  ])("rejects invalid point %s", (_description, values) => {
-    database
-      .prepare(
-        "INSERT INTO railway_sections VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-      )
-      .run(...VALID_SECTION);
-    assert.throws(() =>
+  ])(
+    "rejects invalid point %s",
+    /** Require rejection of invalid point. */ function verifyRejectsInvalidPoint(
+      _description:
+        | string
+        | (string | 0 | 1 | 3 | 4.85933 | 509000 | 45.74744)[]
+        | (number | "509+000" | "893000")[]
+        | (
+            | 0
+            | 1
+            | 3
+            | 4.85933
+            | "509+000"
+            | 509000
+            | "893000"
+            | 45.74744
+            | null
+          )[],
+      values:
+        | string
+        | (string | 0 | 1 | 3 | 4.85933 | 509000 | 45.74744)[]
+        | (number | "509+000" | "893000")[]
+        | (
+            | 0
+            | 1
+            | 3
+            | 4.85933
+            | "509+000"
+            | 509000
+            | "893000"
+            | 45.74744
+            | null
+          )[],
+    ): void {
       database
         .prepare(
-          "INSERT INTO kilometric_points VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+          "INSERT INTO railway_sections VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
         )
-        .run(...values),
-    );
-  });
+        .run(...VALID_SECTION);
+      assert.throws(
+        /** Invoke the operation with the invalid input under test. */ (): import("node:sqlite").StatementResultingChanges =>
+          database
+            .prepare(
+              "INSERT INTO kilometric_points VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            )
+            .run(...values),
+      );
+    },
+  );
 
-  test("enforces composite keys and the section foreign key", () => {
+  test("enforces composite keys and the section foreign key", /** Exercise the case where enforces composite keys and the section foreign key. */ function verifyEnforcesCompositeKeysAndTheSectionForeign(): void {
     const insertSection = database.prepare(
       "INSERT INTO railway_sections VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
     );
     insertSection.run(...VALID_SECTION);
-    assert.throws(() => insertSection.run(...VALID_SECTION));
+    assert.throws(
+      /** Invoke the operation with the invalid input under test. */ (): import("node:sqlite").StatementResultingChanges =>
+        insertSection.run(...VALID_SECTION),
+    );
 
     const insertPoint = database.prepare(
       "INSERT INTO kilometric_points VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
     );
     insertPoint.run(...VALID_POINT);
-    assert.throws(() => insertPoint.run(...VALID_POINT));
-    assert.throws(() =>
-      insertPoint.run("001000", 1, 1_000, "1+000", 45, 4, 1, 0),
+    assert.throws(
+      /** Invoke the operation with the invalid input under test. */ (): import("node:sqlite").StatementResultingChanges =>
+        insertPoint.run(...VALID_POINT),
+    );
+    assert.throws(
+      /** Invoke the operation with the invalid input under test. */ (): import("node:sqlite").StatementResultingChanges =>
+        insertPoint.run("001000", 1, 1_000, "1+000", 45, 4, 1, 0),
     );
   });
 
@@ -175,7 +266,12 @@ describe("generated railway reference DDL", () => {
     ["different rank", "893000", 2, 509_000],
   ])(
     "rejects a %s endpoint at commit and allows rollback",
-    (_kind, code, rank, position) => {
+    /** Require rejection of a. */ function verifyRejectsA(
+      _kind: string | number,
+      code: string | number,
+      rank: string | number,
+      position: string | number,
+    ): void {
       database
         .prepare(
           "INSERT INTO railway_sections VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -198,13 +294,23 @@ describe("generated railway reference DDL", () => {
           position,
           `${Math.floor(Number(position) / 1000)}+000`,
         );
-      assert.throws(() => database.exec("COMMIT"), /FOREIGN KEY/);
+      assert.throws(
+        /** Invoke the operation with the invalid input under test. */ (): void =>
+          database.exec("COMMIT"),
+        /FOREIGN KEY/,
+      );
       database.exec("ROLLBACK");
       assert.deepEqual(
         database
           .prepare("SELECT * FROM railway_sections")
           .all()
-          .map((row) => ({ ...row })),
+          .map(
+            /** Convert fixture values to the comparison shape used by this test. */ (
+              row: Record<string, import("node:sqlite").SQLOutputValue>,
+            ): { [x: string]: import("node:sqlite").SQLOutputValue } => ({
+              ...row,
+            }),
+          ),
         [],
       );
     },
@@ -219,13 +325,18 @@ describe("generated railway reference DDL", () => {
     [0, 1000, 1],
   ])(
     "rejects inconsistent endpoints %j / %j with count %j",
-    (first, last, count) => {
-      assert.throws(() =>
-        database
-          .prepare(
-            "INSERT INTO railway_sections VALUES ('893000', 1, NULL, 'Test', NULL, ?, ?, 0, ?)",
-          )
-          .run(first, last, count),
+    /** Require rejection of inconsistent endpoints. */ function verifyRejectsInconsistentEndpoints(
+      first: number | null,
+      last: number | null,
+      count: number | null,
+    ): void {
+      assert.throws(
+        /** Invoke the operation with the invalid input under test. */ (): import("node:sqlite").StatementResultingChanges =>
+          database
+            .prepare(
+              "INSERT INTO railway_sections VALUES ('893000', 1, NULL, 'Test', NULL, ?, ?, 0, ?)",
+            )
+            .run(first, last, count),
       );
     },
   );

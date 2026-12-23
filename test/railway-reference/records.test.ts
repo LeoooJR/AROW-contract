@@ -30,8 +30,8 @@ const SECTION = {
   type_ligne: "Ligne",
 } as const;
 
-describe("railway reference database rows", () => {
-  test("decodes milestones and ignores additional projected fields", () => {
+describe("railway reference database rows", /** Exercise railway reference database rows across its supported and rejected inputs. */ function registerRailwayReferenceDatabaseRows(): void {
+  test("decodes milestones and ignores additional projected fields", /** Verify that the implementation decodes milestones and ignores additional projected fields. */ function verifyDecodesMilestonesAndIgnoresAdditionalProjectedFields(): void {
     const row = decodeKilometricPointDatabaseRow(
       { ...MILESTONE, aggregate: 1 },
       "at row 0",
@@ -55,13 +55,22 @@ describe("railway reference database rows", () => {
     { ...MILESTONE, position_m: 240_000 },
     { ...MILESTONE, latitude: 91 },
     { ...MILESTONE, longitude: -181 },
-  ])("rejects malformed milestone %#", (value) => {
-    assert.throws(() => decodeKilometricPointDatabaseRow(value, "at row 0"), {
-      message: new RegExp("Invalid milestone at row 0"),
-    });
-  });
+  ])(
+    "rejects malformed milestone %#",
+    /** Require rejection of malformed milestone %#. */ function verifyRejectsMalformedMilestone(
+      value,
+    ): void {
+      assert.throws(
+        /** Invoke the operation with the invalid input under test. */ (): import("../../src/typescript/reference/records.ts").KilometricPointDatabaseRow =>
+          decodeKilometricPointDatabaseRow(value, "at row 0"),
+        {
+          message: new RegExp("Invalid milestone at row 0"),
+        },
+      );
+    },
+  );
 
-  test("decodes geometric and fallback sections", () => {
+  test("decodes geometric and fallback sections", /** Verify that the implementation decodes geometric and fallback sections. */ function verifyDecodesGeometricAndFallbackSections(): void {
     assert.deepEqual(
       decodeRailwaySectionDatabaseRow({ ...SECTION, aggregate: 1 }, "at row 0"),
       SECTION,
@@ -99,9 +108,18 @@ describe("railway reference database rows", () => {
     { ...SECTION, last_recorded_position_m: 1 },
     { ...SECTION, milestone_count: 0 },
     { ...SECTION, milestone_count: 1 },
-  ])("rejects malformed section %#", (value) => {
-    assert.throws(() => decodeRailwaySectionDatabaseRow(value, "at row 0"), {
-      message: new RegExp("Invalid railway section at row 0"),
-    });
-  });
+  ])(
+    "rejects malformed section %#",
+    /** Require rejection of malformed section %#. */ function verifyRejectsMalformedSection(
+      value,
+    ): void {
+      assert.throws(
+        /** Invoke the operation with the invalid input under test. */ (): import("../../src/typescript/reference/records.ts").RailwaySectionDatabaseRow =>
+          decodeRailwaySectionDatabaseRow(value, "at row 0"),
+        {
+          message: new RegExp("Invalid railway section at row 0"),
+        },
+      );
+    },
+  );
 });

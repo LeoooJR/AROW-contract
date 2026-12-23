@@ -26,6 +26,7 @@ import type { RailwayMilestoneBounds } from "../domain/railway-milestone-bounds.
 type RailwayBindValue = string | number;
 
 export interface RailwayReferenceDatabase {
+  /** Read every raw row matching a repository query using the caller's SQLite adapter. */
   getAllAsync(
     sql: string,
     ...parameters: RailwayBindValue[]
@@ -37,6 +38,7 @@ export interface RailwayReferenceDatabase {
   ): Promise<unknown>;
 }
 
+/** Bind the three components of a milestone identity in SQL key order. */
 function readPointRow(
   database: Pick<RailwayReferenceDatabase, "getFirstAsync">,
   query: string,
@@ -50,6 +52,7 @@ function readPointRow(
   );
 }
 
+/** Read the display classes in the viewport, including across the antimeridian. */
 export async function findVisibleMilestones(
   database: Pick<RailwayReferenceDatabase, "getAllAsync">,
   bounds: GeographicBounds,
@@ -57,18 +60,21 @@ export async function findVisibleMilestones(
 ): Promise<readonly Milestone[]> {
   const [west, south, east, north] = bounds;
   const records = await database.getAllAsync(
-    visibleMilestonesQuery(classes, west > east),
+    visibleMilestonesQuery(classes, west > east ? "wrapped" : "ordinary"),
     south,
     north,
     west,
     east,
     ...classes,
   );
-  return records.map((row) =>
-    milestoneFromDatabaseRow(row, "visible map point"),
+  return records.map(
+    /** Validate map points before returning them to callers. */ (
+      row: unknown,
+    ): Milestone => milestoneFromDatabaseRow(row, "visible map point"),
   );
 }
 
+/** Supply adjacent points and progress for navigation within a section. */
 export async function findMilestoneNeighbours(
   database: Pick<RailwayReferenceDatabase, "getFirstAsync">,
   id: MilestoneId,
@@ -81,6 +87,7 @@ export async function findMilestoneNeighbours(
   return milestoneRowsToNeighbours(currentRow, previousRow, nextRow);
 }
 
+/** Supply the first and last recorded points for the section's PK limits. */
 export async function findRailwayMilestoneBounds(
   database: Pick<RailwayReferenceDatabase, "getAllAsync">,
   section: RailwaySectionId,
@@ -93,6 +100,7 @@ export async function findRailwayMilestoneBounds(
   return milestoneRowsToBounds(records);
 }
 
+/** Load sections with recorded PKs for catalogue search. */
 export async function loadSearchableRailways(
   database: Pick<RailwayReferenceDatabase, "getAllAsync">,
 ): Promise<readonly Railway[]> {
@@ -100,6 +108,7 @@ export async function loadSearchableRailways(
   return searchableSectionRowsToRailways(records);
 }
 
+/** Resolve the exact section and PK selected by the caller. */
 export async function findMilestone(
   database: Pick<RailwayReferenceDatabase, "getFirstAsync">,
   input: MilestoneId,

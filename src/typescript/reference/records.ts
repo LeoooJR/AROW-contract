@@ -54,6 +54,7 @@ export type RailwaySectionDatabaseRow =
   | RailwaySectionDatabaseRowWithGeometry
   | RailwaySectionDatabaseRowWithoutGeometry;
 
+/** Validate a SQLite point before it enters the railway domain. */
 export function decodeKilometricPointDatabaseRow(
   value: unknown,
   context: string,
@@ -85,6 +86,7 @@ export function decodeKilometricPointDatabaseRow(
   });
 }
 
+/** Enforce the section endpoint and geometry metadata invariants at the database boundary. */
 export function decodeRailwaySectionDatabaseRow(
   value: unknown,
   context: string,
@@ -116,6 +118,15 @@ export function decodeRailwaySectionDatabaseRow(
     milestone_count: value.milestone_count,
     rg_troncon: value.rg_troncon,
   };
+  return applySectionGeometry(base, value, context);
+}
+
+/** Enforce the metadata requirements for each recorded geometry state. */
+function applySectionGeometry(
+  base: RailwaySectionDatabaseRowBase,
+  value: Record<string, unknown>,
+  context: string,
+): RailwaySectionDatabaseRow {
   if (
     value.has_geometry === 0 &&
     value.idgaia === null &&

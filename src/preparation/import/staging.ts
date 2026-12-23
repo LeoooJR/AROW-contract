@@ -20,6 +20,7 @@ interface StagingOptions {
 const INSTALL_LOCK = ".railway-database-install.lock";
 
 export class InstallationRecoveryError extends AggregateError {
+  /** Retain the backup location and the failures encountered during rollback. */
   constructor(directory: string, failures: readonly unknown[]) {
     super(
       failures,
@@ -29,6 +30,7 @@ export class InstallationRecoveryError extends AggregateError {
   }
 }
 
+/** Reserve a private workspace for a set of distinct output files sharing a directory. */
 export function createStagingWorkspace({
   databasePath,
   geojsonPath,
@@ -48,7 +50,11 @@ export function createStagingWorkspace({
     targetDatabasePath,
     targetGeojsonPath,
     targetImportReportPath,
-  ].map((path) => basename(path).normalize("NFC").toLowerCase());
+  ].map(
+    /** Normalize paths conservatively to catch filename collisions. */ (
+      path: string,
+    ): string => basename(path).normalize("NFC").toLowerCase(),
+  );
   if (new Set(names).size !== names.length || names.includes(INSTALL_LOCK)) {
     throw new Error("Generated railway assets require distinct output paths");
   }
@@ -68,6 +74,12 @@ export function createStagingWorkspace({
   });
 }
 
+interface Promotion {
+  readonly target: string;
+  readonly backup?: string;
+}
+
+/** Publish all outputs under one lock and roll back earlier replacements on failure. */
 export function promoteStagedOutputs(workspace: InstallationWorkspace): void {
   const outputs = [
     [workspace.stagedImportReportPath, workspace.targetImportReportPath],
@@ -76,39 +88,14 @@ export function promoteStagedOutputs(workspace: InstallationWorkspace): void {
   ] as const;
   const lock = join(dirname(workspace.targetDatabasePath), INSTALL_LOCK);
   mkdirSync(lock);
-  const undo: (() => void)[] = [];
+  const completed: Promotion[] = [];
   let recoveryRequired = false;
   try {
     for (const [index, [staged, target]] of outputs.entries()) {
-      const current = lstatSync(target, { throwIfNoEntry: false });
-      if (current !== undefined && !current.isFile()) {
-        throw new Error(
-          `Railway asset output must be a regular file: ${target}`,
-        );
-      }
-
-      // Use the stable target filename so a retained backup identifies its destination.
-      const backup = join(
-        workspace.directory,
-        `backup-${index}-${basename(target)}`,
-      );
-      if (current !== undefined) copyFileSync(target, backup);
-      renameSync(staged, target);
-      undo.push(
-        current === undefined
-          ? () => unlinkSync(target)
-          : () => renameSync(backup, target),
-      );
+      completed.push(promoteOutput(workspace.directory, staged, target, index));
     }
   } catch (cause) {
-    const failures: unknown[] = [];
-    for (const restore of undo.reverse()) {
-      try {
-        restore();
-      } catch (error) {
-        failures.push(error);
-      }
-    }
+    const failures = restoreOutputs(completed);
     recoveryRequired = failures.length > 0;
     if (recoveryRequired) {
       throw new InstallationRecoveryError(workspace.directory, [
@@ -122,6 +109,41 @@ export function promoteStagedOutputs(workspace: InstallationWorkspace): void {
   }
 }
 
+/** Preserve the previous file before replacing its directory entry. */
+function promoteOutput(
+  directory: string,
+  staged: string,
+  target: string,
+  index: number,
+): Promotion {
+  const current = lstatSync(target, { throwIfNoEntry: false });
+  if (current !== undefined && !current.isFile()) {
+    throw new Error(`Railway asset output must be a regular file: ${target}`);
+  }
+  const backup =
+    current === undefined
+      ? undefined
+      : join(directory, `backup-${index}-${basename(target)}`);
+  if (backup !== undefined) copyFileSync(target, backup);
+  renameSync(staged, target);
+  return { target, backup };
+}
+
+/** Undo completed replacements in reverse order and keep all restoration errors. */
+function restoreOutputs(completed: readonly Promotion[]): readonly unknown[] {
+  const failures: unknown[] = [];
+  for (const { target, backup } of completed.toReversed()) {
+    try {
+      if (backup === undefined) unlinkSync(target);
+      else renameSync(backup, target);
+    } catch (error) {
+      failures.push(error);
+    }
+  }
+  return failures;
+}
+
+/** Clean up staged files after a successful publication or a complete rollback. */
 export function removeStagingWorkspace(workspace: InstallationWorkspace): void {
   rmSync(workspace.directory, { force: true, recursive: true });
 }

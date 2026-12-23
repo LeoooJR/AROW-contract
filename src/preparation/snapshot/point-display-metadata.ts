@@ -21,6 +21,7 @@ export const POINT_DISPLAY_INDEX_INFO =
   "PRAGMA index_xinfo(kilometric_points_display_idx)";
 export const POINT_DISPLAY_INDEX_LIST = "PRAGMA index_list(kilometric_points)";
 
+/** Verify visibility classes and the index used by viewport queries. */
 export function validatePointDisplayMetadata(database: DatabaseSync): void {
   const invalid = database.prepare(FIND_INVALID_POINT_VISIBILITY).get();
   if (invalid !== undefined)
@@ -32,14 +33,21 @@ export function validatePointDisplayMetadata(database: DatabaseSync): void {
   const index = database
     .prepare(POINT_DISPLAY_INDEX_LIST)
     .all()
-    .find((row) => row.name === "kilometric_points_display_idx");
+    .find(
+      /** Find the schema descriptor or result required for validation. */ (
+        row: Record<string, import("node:sqlite").SQLOutputValue>,
+      ): boolean => row.name === "kilometric_points_display_idx",
+    );
   if (
     index === undefined ||
     index.unique !== 0 ||
     index.partial !== 0 ||
     columns.length !== POINT_DISPLAY_INDEX_COLUMNS.length ||
     columns.some(
-      (row, i) =>
+      /** Verify the order, collation and key flags of the point display index. */ (
+        row: Record<string, import("node:sqlite").SQLOutputValue>,
+        i: number,
+      ): boolean =>
         row.name !== POINT_DISPLAY_INDEX_COLUMNS[i] ||
         row.desc !== 0 ||
         row.coll !== "BINARY" ||

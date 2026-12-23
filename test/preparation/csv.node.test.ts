@@ -5,13 +5,16 @@ import { each } from "../cases.ts";
 import { parseMilestoneCsv } from "../../src/preparation/import/csv.ts";
 
 const header = "TYPE_REPER;PK;LIGNE;CODE_LIGNE;RG_TRONCON;latitude;longitude";
-function parse(...rows: string[]) {
+/** Wrap CSV fixture rows with the expected source header. */
+function parse(
+  ...rows: string[]
+): import("../../src/preparation/import/types.ts").ParsedMilestones {
   return parseMilestoneCsv(
     Buffer.from([header, ...rows, ""].join("\n"), "latin1"),
   );
 }
 
-test("accepts every marker type and deduplicates numeric identities before sorting", () => {
+test("accepts every marker type and deduplicates numeric identities before sorting", /** Require support for every marker type and deduplicates numeric identities before sorting. */ function verifyAcceptsEveryMarkerTypeAndDeduplicatesNumeric(): void {
   const result = parse(
     "Y - Bif;001+100;001000-1;1000;;48;2",
     "Hectomètre;1+100;001000-1;1000;1;49;3",
@@ -55,11 +58,21 @@ test("accepts every marker type and deduplicates numeric identities before sorti
     },
   ]);
   assert.deepEqual(
-    result.duplicates.map(({ id, kept, discarded }) => ({
-      id,
-      first: kept.lineNumber,
-      next: discarded.lineNumber,
-    })),
+    result.duplicates.map(
+      /** Convert fixture values to the comparison shape used by this test. */ ({
+        id,
+        kept,
+        discarded,
+      }: import("../../src/preparation/import/types.ts").DuplicateMilestone): {
+        id: string;
+        first: number;
+        next: number;
+      } => ({
+        id,
+        first: kept.lineNumber,
+        next: discarded.lineNumber,
+      }),
+    ),
     [
       { id: "001000:1:1100", first: 2, next: 3 },
       { id: "001000:1:1100", first: 2, next: 4 },
@@ -70,7 +83,9 @@ test("accepts every marker type and deduplicates numeric identities before sorti
 
 each(["D+000", "000-100", "074+1093", "unknown", "99999999999999999+000"])(
   "skips unsupported PK %s with an explicit reason",
-  (label) => {
+  /** Exercise the case where skips unsupported PK. */ function verifySkipsUnsupportedPK(
+    label: string,
+  ): void {
     const result = parse(`Any;${label};001000-1;1000;1;48;2`);
     assert.deepEqual(result.milestones, []);
     assert.deepEqual(result.skipped, [
@@ -85,13 +100,23 @@ each([
   ["Any;001+100;001000-1;1000;1;91;2", "geographic range"],
   ["Any;001+100;001000-1;1000;1;invalid;2", "decimal number"],
   ["Any;001+100;001000-1;1000;1;48", "7 columns"],
-])("still rejects malformed retained rows", (row, message) => {
-  assert.throws(() => parse(row), message);
-});
+])(
+  "still rejects malformed retained rows",
+  /** Exercise the case where still rejects malformed retained rows. */ function verifyStillRejectsMalformedRetainedRows(
+    row: string,
+    message: string,
+  ): void {
+    assert.throws(
+      /** Invoke the operation with the invalid input under test. */ (): import("../../src/preparation/import/types.ts").ParsedMilestones =>
+        parse(row),
+      message,
+    );
+  },
+);
 
-test("validates a duplicate's identity before discarding it", () => {
+test("validates a duplicate's identity before discarding it", /** Verify that the implementation validates a duplicate's identity before discarding it. */ function verifyValidatesADuplicateSIdentityBeforeDiscarding(): void {
   assert.throws(
-    () =>
+    /** Invoke the operation with the invalid input under test. */ (): import("../../src/preparation/import/types.ts").ParsedMilestones =>
       parse(
         "Any;001+000;001000-1;1000;1;48;2",
         "Any;001+000;001000-2;1000;1;49;3",
@@ -100,8 +125,12 @@ test("validates a duplicate's identity before discarding it", () => {
   );
 });
 
-test("rejects malformed headers", () => {
-  assert.throws(() => parseMilestoneCsv(Buffer.from("PK;TYPE_REPER\n")), {
-    message: new RegExp("header"),
-  });
+test("rejects malformed headers", /** Require rejection of malformed headers. */ function verifyRejectsMalformedHeaders(): void {
+  assert.throws(
+    /** Invoke the operation with the invalid input under test. */ (): import("../../src/preparation/import/types.ts").ParsedMilestones =>
+      parseMilestoneCsv(Buffer.from("PK;TYPE_REPER\n")),
+    {
+      message: new RegExp("header"),
+    },
+  );
 });

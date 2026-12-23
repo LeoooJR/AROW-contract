@@ -5,11 +5,13 @@ type UnknownEndpoints = readonly [first: unknown, last: unknown];
 type RecordedSectionEndpoints =
   readonly [first: number, last: number] | readonly [first: null, last: null];
 
+/** Recognize the SQL representation of a section with no recorded points. */
 function areEndpointsAbsent(endpoints: UnknownEndpoints): boolean {
   const [first, last] = endpoints;
   return first === null && last === null;
 }
 
+/** Check that recorded endpoint positions form a valid range. */
 function areOrderedKilometricPositions(
   endpoints: UnknownEndpoints,
 ): endpoints is readonly [first: number, last: number] {
@@ -19,6 +21,7 @@ function areOrderedKilometricPositions(
   );
 }
 
+/** Enforce the SQLite endpoint invariant for empty, singleton and populated sections. */
 export function areValidRecordedSectionEndpoints(
   endpoints: UnknownEndpoints,
   milestoneCount: number,

@@ -7,7 +7,7 @@ import {
   RailwaySectionId,
 } from "../../src/typescript/domain/railway-section-id.ts";
 
-test("builds canonical section identity", () => {
+test("builds canonical section identity", /** Exercise the case where builds canonical section identity. */ function verifyBuildsCanonicalSectionIdentity(): void {
   const id = new RailwaySectionId(1000, 2);
   assert.equal(id.lineCode, "001000");
   assert.equal(id.sectionRank, 2);
@@ -17,17 +17,29 @@ test("builds canonical section identity", () => {
   assert.equal(equivalent.value, id.value);
 });
 
-each([0, -1, 1.5, NaN, Infinity])("rejects invalid section rank %p", (rank) => {
-  assert.equal(isRailwaySectionRank(rank), false);
-  assert.throws(() => new RailwaySectionId("001000", rank), {
-    message: new RegExp("Railway section rank must be a positive integer"),
-  });
-});
+each([0, -1, 1.5, NaN, Infinity])(
+  "rejects invalid section rank %p",
+  /** Require rejection of invalid section rank. */ function verifyRejectsInvalidSectionRank(
+    rank: number,
+  ): void {
+    assert.equal(isRailwaySectionRank(rank), false);
+    assert.throws(
+      /** Invoke the operation with the invalid input under test. */ (): RailwaySectionId =>
+        new RailwaySectionId("001000", rank),
+      {
+        message: new RegExp("Railway section rank must be a positive integer"),
+      },
+    );
+  },
+);
 
-test("accepts positive integer ranks", () => {
+test("accepts positive integer ranks", /** Require support for positive integer ranks. */ function verifyAcceptsPositiveIntegerRanks(): void {
   assert.equal(isRailwaySectionRank(1), true);
 });
 
-test("rejects noncanonical string line codes", () => {
-  assert.throws(() => new RailwaySectionId("1000", 1));
+test("rejects noncanonical string line codes", /** Require rejection of noncanonical string line codes. */ function verifyRejectsNoncanonicalStringLineCodes(): void {
+  assert.throws(
+    /** Invoke the operation with the invalid input under test. */ (): RailwaySectionId =>
+      new RailwaySectionId("1000", 1),
+  );
 });
